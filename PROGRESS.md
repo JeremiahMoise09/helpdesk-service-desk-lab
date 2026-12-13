@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** Phase 1 - download the Windows 11 ISO and take screenshot 01. Then decide where the Docker images go (see Notes).
+**Next session starts at:** Phase 1 - download the Windows 11 ISO and take screenshot 01. Phase 2 can start while the ISO downloads.
 
 ## Phases
 
@@ -31,4 +31,4 @@
 
 ## Notes / Issues
 
-- Docker Desktop keeps its images in a disk file on C:, so image downloads land on C: by default. Images are not downloaded yet; waiting on a decision.
+- Docker Desktop keeps its images in a disk file on C:, so image downloads land on C: by default. Moving that file would also move other containers' data onto exFAT, so the GLPI and MariaDB images stay on C:. Both are downloaded.
