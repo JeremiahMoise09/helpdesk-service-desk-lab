@@ -1,0 +1,119 @@
+"""Tests for the lab scripts. All data here is made up.
+
+Usage: uv run python -m unittest discover tests
+"""
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+
+import collect_diagnostics as diagnostics
+import new_lab_env
+import ticket_metrics as metrics
+
+HEADER = "ID;Title;Opening date;Resolution date\n"
+
+
+class TempFolderTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+
+class TicketMetricsTests(TempFolderTest):
+    def calculate(self, *lines: str, header: str = HEADER, encoding: str = "utf-8") -> dict:
+        path = self.folder / "tickets.csv"
+        path.write_text(header + "\n".join(lines), encoding=encoding)
+        return metrics.calculate(metrics.read_rows(path))
+
+    def test_even_number_of_tickets(self):
+        result = self.calculate("1;A;2026-01-05 09:00;2026-01-05 09:10",
+                                "2;B;2026-01-05 09:00;2026-01-05 09:20",
+                                "3;C;2026-01-05 09:00;2026-01-05 09:40",
+                                "4;D;2026-01-05 09:00;2026-01-05 14:00")
+        self.assertEqual((result["counted"], result["average"], result["median"], result["max"], result["sla_percent"]),
+                         (4, 92.5, 30, 300, 75))
+
+    def test_odd_number_of_tickets_uses_middle_value(self):
+        result = self.calculate("1;A;2026-01-05 09:00;2026-01-05 10:00",
+                                "2;B;2026-01-05 09:00;2026-01-05 09:05",
+                                "3;C;2026-01-05 09:00;2026-01-05 09:15")
+        self.assertEqual(result["median"], 15)
+
+    def test_exactly_240_minutes_is_met_and_241_is_missed(self):
+        result = self.calculate("1;A;2026-01-05 09:00;2026-01-05 13:00",
+                                "2;B;2026-01-05 09:00;2026-01-05 13:01")
+        self.assertEqual(result["sla_percent"], 50)
+
+    def test_ticket_that_runs_past_midnight(self):
+        self.assertEqual(self.calculate("1;A;2026-01-05 23:50;2026-01-06 00:20")["average"], 30)
+
+    def test_unsolved_tickets_are_skipped_and_counted(self):
+        result = self.calculate("1;A;2026-01-05 09:00;2026-01-05 09:30", "2;B;2026-01-05 09:00;")
+        self.assertEqual((result["counted"], result["skipped"]), (1, 1))
+
+    def test_comma_separated_file_with_byte_order_mark(self):
+        result = self.calculate('1,"A, B",2026-01-05 09:00:00,2026-01-05 09:30:30',
+                                header=HEADER.replace(";", ","), encoding="utf-8-sig")
+        self.assertEqual(result["tickets"], [("A, B", 30.5)])
+
+    def test_missing_column_lists_the_real_names(self):
+        with self.assertRaisesRegex(ValueError, r"Available: ID \| Title \| Opening date"):
+            self.calculate("1;A;2026-01-05 09:00", header="ID;Title;Opening date\n")
+
+    def test_no_solved_tickets_is_an_error(self):
+        with self.assertRaisesRegex(ValueError, "No tickets have both dates"):
+            self.calculate("1;A;2026-01-05 09:00;")
+
+    def test_empty_file_is_an_error(self):
+        with self.assertRaisesRegex(ValueError, "no tickets"):
+            self.calculate()
+
+    def test_markdown_summary(self):
+        result = self.calculate("1;A;2026-01-05 09:00;2026-01-05 09:30")
+        self.assertIn("| 1 | 30 | 30 | 30 | 100% |", metrics.to_markdown(result, 240))
+
+
+class LabEnvTests(TempFolderTest):
+    def test_creates_two_different_long_passwords(self):
+        path = self.folder / ".env"
+        self.assertTrue(new_lab_env.create_env(path))
+        values = dict(line.split("=", 1) for line in path.read_text().splitlines())
+        self.assertEqual(set(values), {"DB_ROOT_PASSWORD", "DB_PASSWORD"})
+        self.assertNotEqual(values["DB_ROOT_PASSWORD"], values["DB_PASSWORD"])
+        self.assertTrue(all(len(value) == 48 for value in values.values()))
+
+    def test_never_overwrites_an_existing_file(self):
+        path = self.folder / ".env"
+        path.write_text("DB_PASSWORD=keep-me\n")
+        self.assertFalse(new_lab_env.create_env(path))
+        self.assertEqual(path.read_text(), "DB_PASSWORD=keep-me\n")
+
+
+class DiagnosticsTests(unittest.TestCase):
+    def test_finds_the_gateway(self):
+        output = ("Active Routes:\n"
+                  "Network Destination        Netmask          Gateway       Interface  Metric\n"
+                  "          0.0.0.0          0.0.0.0         10.0.2.2        10.0.2.15     25\n")
+        self.assertEqual(diagnostics.parse_gateway(output), "10.0.2.2")
+
+    def test_no_gateway_when_disconnected(self):
+        self.assertIsNone(diagnostics.parse_gateway("Active Routes:\n  None\n"))
+
+    def test_reads_a_firewall_rule(self):
+        rule = diagnostics.parse_firewall_rule("v2.31|Action=Allow|Active=FALSE|Dir=In|Protocol=6|LPort=3389|")
+        self.assertEqual((rule["Active"], rule["LPort"]), ("FALSE", "3389"))
+
+    def test_reads_user_names_with_spaces(self):
+        output = ("\nUser accounts for \\\\USER-PC01\n\n" + "-" * 79 + "\n"
+                  + "Administrator".ljust(25) + "Front Desk".ljust(25) + "labadmin".ljust(25) + "\n"
+                  + "labuser".ljust(25) + "\nThe command completed successfully.\n")
+        self.assertEqual(diagnostics.parse_user_names(output),
+                         ["Administrator", "Front Desk", "labadmin", "labuser"])
+
+
+if __name__ == "__main__":
+    unittest.main()

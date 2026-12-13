@@ -12,21 +12,21 @@
   - [x] Screenshot: `screenshots/01-preflight-checks.png`
 - [ ] **Phase 2: Run GLPI in Docker**
   - [x] Compose file, random lab passwords, both containers running
-  - [x] `scripts/Test-Glpi.ps1` passes, and data survives recreating the containers
+  - [x] `scripts/check_glpi.py` passes, and data survives recreating the containers
   - [ ] Log in and change the default `glpi` password
   - [ ] Screenshot: `screenshots/02-glpi-running.png`
 - [ ] **Phase 3: Configure GLPI**
-  - [x] `scripts/Initialize-Glpi.ps1` creates the categories, SLAs, users and KB categories, and turns off the sample accounts
+  - [x] `scripts/initialize_glpi.py` creates the categories, SLAs, users and KB categories, and turns off the sample accounts
   - [ ] Set passwords for `maria.lopez` and `jeremiah.tech`
   - [ ] Test ticket: New -> Processing -> Solved, with both SLAs
   - [ ] Screenshots: `03-glpi-sla-and-categories.png`, `04-test-ticket-sla.png`
 - [ ] **Phase 4: Build the Windows 11 VM** (screenshot 05)
-  - [x] `scripts/New-LabVm.ps1` created WIN11-USER01 with EFI, TPM 2.0 and Secure Boot (never started yet)
+  - [x] `scripts/new_lab_vm.py` creates WIN11-USER01 with EFI, TPM 2.0 and Secure Boot (never started yet)
   - [ ] Fix the slow USB connection to X: and retest
   - [ ] Install Windows, test the VM's speed, take the `clean-baseline` snapshot
 - [ ] **Phase 5: Remote Desktop and diagnostics script** (screenshots 06, 07)
-  - [x] `scripts/Collect-Diagnostics.ps1` written and tested on the host PC
-  - [ ] Turn on RDP in the VM, run the script there, take the `baseline-rdp-ready` snapshot
+  - [x] `scripts/collect_diagnostics.py` written and tested on the host PC
+  - [ ] Install Python in the VM, turn on RDP, run the script there, take the `baseline-rdp-ready` snapshot
 - [ ] **Practice: 6 tickets and 6 KB articles**
   - [ ] T-001 Wrong DNS server
   - [ ] T-002 RDP blocked by firewall
@@ -35,13 +35,14 @@
   - [ ] T-005 High CPU
   - [ ] T-006 Software request (7-Zip)
 - [ ] **Phase 6: Ticket metrics script** (screenshot 08)
-  - [x] `scripts/Get-TicketMetrics.ps1` written, 11 of 11 tests pass on made-up data
+  - [x] `scripts/ticket_metrics.py` written and tested on made-up data
   - [ ] Run it on the real GLPI export after the 6 tickets
 - [ ] **Phase 7: Publish** (screenshot 09)
 
 ## Decisions
 
 - **Official `glpi/glpi:10.0.28` image** instead of `diouxx/glpi`. The other image is about 2 years old and installs the latest GLPI by default, which may not match the 10.x menus.
+- **All code is Python**, standard library only, so there is nothing to install. It replaced earlier PowerShell and PHP versions. Docker config stays in YAML and INI because Docker and PHP need those formats.
 - **VM and ISO live on X:** because C: does not have enough free space.
 
 ## Notes / Issues
@@ -53,3 +54,6 @@
 - **Ticket clock was 5 hours ahead.** Both containers ran on UTC. Set `TZ` in the compose file and `date.timezone` for PHP, then confirmed the PC, PHP and database clocks match.
 - **Metrics script trap, fixed before use.** In PowerShell 5.1, `.Count` is empty when only one object matches, so one SLA-met ticket would have shown as 0%. Wrapped the results in `@()` and added a test for it.
 - **Diagnostics script hid a permissions error.** Without admin rights, the firewall rules came out blank with no explanation in the report. It now says to run as Administrator. It also listed itself as a busy process, so it now leaves itself out.
+- The PowerShell notes above are from the first version of the scripts, before the move to Python.
+- **Setting up GLPI without PHP.** The Python script uses GLPI's REST API, which is off by default. It turns the API on for this PC only and always turns it off again. Tested with a wrong password too, to prove the API doesn't get left on.
+- **Diagnostics in Python.** `ping` reports success for "Destination host unreachable", so the script looks for a real reply. DNS is tested with `nslookup`, so a cached answer can't hide a DNS fault.

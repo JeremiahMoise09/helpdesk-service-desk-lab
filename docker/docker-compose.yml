@@ -1,6 +1,6 @@
 # GLPI service desk for the Level 1 lab.
-# Start:  docker compose -f docker\docker-compose.yml up -d
-# Stop:   docker compose -f docker\docker-compose.yml stop
+# Start:  docker compose -f docker/docker-compose.yml up -d
+# Stop:   docker compose -f docker/docker-compose.yml stop
 # WARNING: "down -v" deletes the volumes, which deletes every ticket.
 
 name: glpi-lab
@@ -13,10 +13,10 @@ services:
     environment:
       TZ: America/New_York
       # Real values come from docker/.env, which git ignores
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Run scripts/New-LabEnv.ps1 first}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Run scripts/new_lab_env.py first}
       MARIADB_DATABASE: glpidb
       MARIADB_USER: glpi_user
-      MARIADB_PASSWORD: ${DB_PASSWORD:?Run scripts/New-LabEnv.ps1 first}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Run scripts/new_lab_env.py first}
     volumes:
       - glpi-db-data:/var/lib/mysql
     # No "ports" entry: only the GLPI container can reach the database
