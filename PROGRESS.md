@@ -20,8 +20,13 @@
   - [ ] Set passwords for `maria.lopez` and `jeremiah.tech`
   - [ ] Test ticket: New -> Processing -> Solved, with both SLAs
   - [ ] Screenshots: `03-glpi-sla-and-categories.png`, `04-test-ticket-sla.png`
-- [ ] **Phase 4: Build the Windows 11 VM** - then test its speed before going on (screenshot 05)
+- [ ] **Phase 4: Build the Windows 11 VM** (screenshot 05)
+  - [x] `scripts/New-LabVm.ps1` created WIN11-USER01 with EFI, TPM 2.0 and Secure Boot (never started yet)
+  - [ ] Fix the slow USB connection to X: and retest
+  - [ ] Install Windows, test the VM's speed, take the `clean-baseline` snapshot
 - [ ] **Phase 5: Remote Desktop and diagnostics script** (screenshots 06, 07)
+  - [x] `scripts/Collect-Diagnostics.ps1` written and tested on the host PC
+  - [ ] Turn on RDP in the VM, run the script there, take the `baseline-rdp-ready` snapshot
 - [ ] **Practice: 6 tickets and 6 KB articles**
   - [ ] T-001 Wrong DNS server
   - [ ] T-002 RDP blocked by firewall
@@ -30,6 +35,8 @@
   - [ ] T-005 High CPU
   - [ ] T-006 Software request (7-Zip)
 - [ ] **Phase 6: Ticket metrics script** (screenshot 08)
+  - [x] `scripts/Get-TicketMetrics.ps1` written, 11 of 11 tests pass on made-up data
+  - [ ] Run it on the real GLPI export after the 6 tickets
 - [ ] **Phase 7: Publish** (screenshot 09)
 
 ## Decisions
@@ -44,3 +51,5 @@
 - **Password script failed on first run.** `New-LabEnv.ps1` used `$PSScriptRoot` as a `param()` default, which is empty in PowerShell 5.1 when a script runs with `-File`. Moved it into the script body. The compose file refused to start without passwords, so GLPI never ran with blank ones.
 - **Technician got the wrong profile.** GLPI said the `jeremiah.tech` account was created, but the database showed Self-Service instead of Technician. New users get the default profile when the script runs without an admin logged in. Fixed by setting the profile directly, and the script now reads it back to check.
 - **Ticket clock was 5 hours ahead.** Both containers ran on UTC. Set `TZ` in the compose file and `date.timezone` for PHP, then confirmed the PC, PHP and database clocks match.
+- **Metrics script trap, fixed before use.** In PowerShell 5.1, `.Count` is empty when only one object matches, so one SLA-met ticket would have shown as 0%. Wrapped the results in `@()` and added a test for it.
+- **Diagnostics script hid a permissions error.** Without admin rights, the firewall rules came out blank with no explanation in the report. It now says to run as Administrator. It also listed itself as a busy process, so it now leaves itself out.

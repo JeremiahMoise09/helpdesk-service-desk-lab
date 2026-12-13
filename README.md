@@ -18,7 +18,8 @@ A home lab that simulates Level 1 IT support. The goal is to run a real ticketin
 | Folder | Contents |
 |---|---|
 | `docker/` | Docker Compose setup for GLPI |
-| `scripts/` | PowerShell scripts |
+| `scripts/` | PowerShell scripts, plus the GLPI setup script |
+| `tests/` | Pester tests for the metrics script |
 | `docs/tickets/` | Ticket write-ups |
 | `docs/kb/` | Knowledge base articles |
 | `docs/evidence/` | Diagnostic reports |
