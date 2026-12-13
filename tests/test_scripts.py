@@ -2,6 +2,8 @@
 
 Usage: uv run python -m unittest discover tests
 """
+import contextlib
+import io
 import sys
 import tempfile
 import unittest
@@ -10,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 import collect_diagnostics as diagnostics
+import finish_windows
 import install_windows
 import new_lab_env
 import ticket_metrics as metrics
@@ -138,6 +141,28 @@ class InstallWindowsTests(TempFolderTest):
         self.assertEqual(set(first), {"labadmin", "labuser"})
         self.assertNotEqual(first["labadmin"], first["labuser"])
         self.assertEqual(first, install_windows.load_passwords(path))
+
+
+class FinishWindowsTests(unittest.TestCase):
+    def grade(self, answers):
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            return finish_windows.grade(answers), output.getvalue()
+
+    def test_all_expected_answers_pass(self):
+        passed, output = self.grade([expected for _, _, expected in finish_windows.CHECKS])
+        self.assertTrue(passed)
+        self.assertNotIn("FAIL", output)
+
+    def test_one_wrong_answer_fails(self):
+        answers = [expected for _, _, expected in finish_windows.CHECKS]
+        answers[-1] = "False"
+        passed, output = self.grade(answers)
+        self.assertFalse(passed)
+        self.assertEqual(output.count("FAIL"), 1)
+
+    def test_missing_answers_are_an_error(self):
+        with self.assertRaises(RuntimeError):
+            self.grade(["True"])
 
 
 if __name__ == "__main__":

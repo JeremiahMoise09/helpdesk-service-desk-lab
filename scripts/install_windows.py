@@ -86,6 +86,7 @@ def main() -> int:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
     print(f"Windows setup started in {args.name}. Passwords are in {PASSWORD_FILE}")
+    print("At the desktop, restart Windows once so Guest Additions starts, then run finish_windows.py.")
     return 0
 
 

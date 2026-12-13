@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** Phase 4 - finish the Windows install, then run `scripts/finish_windows.py --snapshot`.
+**Next session starts at:** Phase 4 - take screenshot 05 (winver plus the snapshot list), then start Phase 5.
 
 ## Phases
 
@@ -25,7 +25,9 @@
   - [x] `scripts/new_lab_vm.py` creates WIN11-USER01 with EFI, TPM 2.0 and Secure Boot (never started yet)
   - [x] `scripts/install_windows.py` installs Windows with no clicking
   - [ ] Optional: fix the slow USB connection to X: (decided to install at the slow speed for now)
-  - [ ] Install Windows, test the VM's speed, take the `clean-baseline` snapshot
+  - [x] Install Windows (about 38 minutes on the slow USB connection)
+  - [x] `scripts/finish_windows.py` creates `labuser`, passes 11 checks and takes the `clean-baseline` snapshot
+  - [ ] Screenshot: `05-vm-winver-and-snapshot.png`
 - [ ] **Phase 5: Remote Desktop and diagnostics script** (screenshots 06, 07)
   - [x] `scripts/collect_diagnostics.py` written and tested on the host PC
   - [ ] Install Python in the VM, turn on RDP, run the script there, take the `baseline-rdp-ready` snapshot
@@ -61,3 +63,5 @@
 - **Diagnostics in Python.** `ping` reports success for "Destination host unreachable", so the script looks for a real reply. DNS is tested with `nslookup`, so a cached answer can't hide a DNS fault.
 - **VM froze on a black screen.** It hung in the firmware before Windows setup started. The log showed VirtualBox running on top of Hyper-V, which Docker needs, and stopping at `PciHostBridgeDxe`. That matches VirtualBox bug #799: VMs with exactly 2 CPUs can hang this way. Changed the VM to 4 CPUs and it started.
 - **Second install attempt used the wrong disc.** The first try had swapped the Windows ISO for a small generated one, and the script reused whatever was attached. It now takes the ISO path directly.
+- **Couldn't run commands in the VM after the install.** `sc query VBoxService` showed error 1077: the service had not been started since boot. Restarting Windows fixed it.
+- **UAC blocked the setup commands.** Commands sent from the host run without admin rights, even as an administrator. The script now opens an admin window on the VM's desktop and approves the UAC prompt, instead of turning UAC off. The checks run there too, so "file not found" can't really mean "not allowed to look".
