@@ -1,0 +1,98 @@
+Baseline of the healthy lab VM. Home network details are hidden.
+
+===== Network layer tests (the first FAIL is where to look) =====
+PASS  1. Default gateway (10.0.2.2)
+PASS  2. Internet by IP (8.8.8.8)
+PASS  3. DNS lookup (example.com)
+PASS  4. HTTPS port (example.com:443)
+
+===== System =====
+Computer:  USER-PC01
+Windows:   Windows 11 EnterpriseEval (version 10.0.26300)
+Last boot: 2026-12-13 14:48
+RAM:       1.2 GB free of 4.0 GB
+
+===== Disk space =====
+C:\      39.5 GB free of 62.6 GB
+
+===== Busiest processes right now (% of one CPU core) =====
+CPU %     PID  Name
+     2       4  System
+     2    1348  svchost.exe
+     1    3332  MsMpEng.exe
+     1    2044  svchost.exe
+     1     876  services.exe
+
+===== Network adapters =====
+Admin State    State          Type             Interface Name
+-------------------------------------------------------------------------
+Enabled        Connected      Dedicated        Ethernet
+
+===== IP configuration and DNS servers =====
+Windows IP Configuration
+
+   Host Name . . . . . . . . . . . . : USER-PC01
+   Primary Dns Suffix  . . . . . . . : 
+   Node Type . . . . . . . . . . . . : Hybrid
+   IP Routing Enabled. . . . . . . . : No
+   WINS Proxy Enabled. . . . . . . . : No
+
+Ethernet adapter Ethernet:
+
+   Connection-specific DNS Suffix  . : [hidden]
+   Description . . . . . . . . . . . : Intel(R) PRO/1000 MT Desktop Adapter
+   Physical Address. . . . . . . . . : 08-00-27-DA-EA-8F
+   DHCP Enabled. . . . . . . . . . . : Yes
+   Autoconfiguration Enabled . . . . : Yes
+   IPv6 Address. . . . . . . . . . . : fd17:625c:f037:2:cab0:368b:51:465e(Preferred) 
+   Temporary IPv6 Address. . . . . . : fd17:625c:f037:2:4fe:eff2:2cd0:fead(Preferred) 
+   Link-local IPv6 Address . . . . . : fe80::307b:82d1:c95e:7350%5(Preferred) 
+   IPv4 Address. . . . . . . . . . . : 10.0.2.15(Preferred) 
+   Subnet Mask . . . . . . . . . . . : 255.255.255.0
+   Lease Obtained. . . . . . . . . . : Sunday, December 13, 2026 2:49:49 PM
+   Lease Expires . . . . . . . . . . : Monday, December 14, 2026 2:49:01 PM
+   Default Gateway . . . . . . . . . : fe80::2%5
+                                       10.0.2.2
+   DHCP Server . . . . . . . . . . . : 10.0.2.2
+   DHCPv6 IAID . . . . . . . . . . . : 101187623
+   DHCPv6 Client DUID. . . . . . . . : 00-01-00-01-32-B0-D1-97-08-00-27-DA-EA-8F
+   DNS Servers . . . . . . . . . . . : [home router]
+                                       fd17:625c:f037:2::3
+   NetBIOS over Tcpip. . . . . . . . : Enabled
+
+===== Key services =====
+Spooler      RUNNING    Automatic
+TermService  RUNNING    Manual
+Dnscache     RUNNING    Automatic
+Dhcp         RUNNING    Automatic
+wuauserv     RUNNING    Manual
+
+===== Remote Desktop =====
+Remote Desktop turned on: Yes
+Firewall rules:
+  Enabled   RemoteDesktop-Shadow-In-TCP (port any)
+  Enabled   RemoteDesktop-UserMode-In-TCP (port 3389)
+  Enabled   RemoteDesktop-UserMode-In-UDP (port 3389)
+
+===== Local users =====
+Administrator          DISABLED
+DefaultAccount         DISABLED
+Guest                  DISABLED
+labadmin               enabled
+labuser                enabled
+WDAGUtilityAccount     DISABLED
+
+===== System errors, last 24 hours (max 10) =====
+2026-12-13 17:30  ID 10010  Microsoft-Windows-DistributedCOM
+2026-12-13 14:49  ID 1040   Microsoft-Windows-TPM-WMI
+2026-12-13 14:49  ID 24641  Microsoft-Windows-BitLocker-Driver
+2026-12-13 14:49  ID 24641  Microsoft-Windows-BitLocker-Driver
+2026-12-13 14:41  ID 1040   Microsoft-Windows-TPM-WMI
+2026-12-13 14:40  ID 24641  Microsoft-Windows-BitLocker-Driver
+2026-12-13 14:40  ID 24641  Microsoft-Windows-BitLocker-Driver
+2026-12-13 14:23  ID 10010  Microsoft-Windows-DistributedCOM
+2026-12-13 14:21  ID 1040   Microsoft-Windows-TPM-WMI
+2026-12-13 17:19  ID 7023   Service Control Manager
+
+12-13 17:19  ID 7023   Service Control Manager
+

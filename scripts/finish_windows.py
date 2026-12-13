@@ -75,12 +75,12 @@ CHECKS = [
 ]
 
 
-def grade(answers: list[str]) -> bool:
-    """Compare the VM's answers with CHECKS and print PASS or FAIL for each."""
-    if len(answers) != len(CHECKS):
-        raise RuntimeError(f"Expected {len(CHECKS)} answers from the VM, got {len(answers)}: {answers}")
+def grade(answers: list[str], checks: list[tuple[str, str, str]] = CHECKS) -> bool:
+    """Compare the VM's answers with the checks and print PASS or FAIL for each."""
+    if len(answers) != len(checks):
+        raise RuntimeError(f"Expected {len(checks)} answers from the VM, got {len(answers)}: {answers}")
     all_passed = True
-    for (label, _, expected), actual in zip(CHECKS, answers):
+    for (label, _, expected), actual in zip(checks, answers):
         passed = actual == expected
         all_passed = all_passed and passed
         print(f"{'PASS' if passed else 'FAIL'}  {label}" + ("" if passed else f" (got: {actual!r})"))
@@ -113,6 +113,12 @@ class Guest:
                 raise RuntimeError("The VM is not accepting commands. Restart Windows in the VM and try again.")
             time.sleep(10)
 
+    def copy_in(self, source: Path, target: str) -> None:
+        vbox("guestcontrol", self.vm, "copyto", *self.login, f"--target-directory={target}", source)
+
+    def copy_out(self, source: str, target: Path) -> None:
+        vbox("guestcontrol", self.vm, "copyfrom", *self.login, f"--target-directory={target}", source)
+
     def press(self, scan_codes: str, wait: float) -> None:
         vbox("controlvm", self.vm, "keyboardputscancode", *scan_codes.split())
         time.sleep(wait)
@@ -125,7 +131,7 @@ class Guest:
                                f"$lines + 'DONE' | Out-File '{output}' -Encoding ascii\n", encoding="utf-8")
         self.cmd(f"del /q {script} {output} 2>nul")
         try:
-            vbox("guestcontrol", self.vm, "copyto", *self.login, f"--target-directory={script}", host_script)
+            self.copy_in(host_script, script)
             self.press(KEYS_WIN_R, 3)
             vbox("controlvm", self.vm, "keyboardputstring",
                  f"powershell -NoProfile -ExecutionPolicy Bypass -File {script}")

@@ -2,7 +2,7 @@
 
 > **Status: in progress.** See [PROGRESS.md](PROGRESS.md) for what is done so far.
 
-A home lab that simulates Level 1 IT support. The goal is to run a real ticketing system, break a Windows 11 "user PC" on purpose, and work each problem like a help desk ticket.
+A home lab that simulates Level 1 IT support. The setting is the IT desk of Coralis Health, a fictional clinic group. The goal is to run a real ticketing system, break a Windows 11 "user PC" on purpose, and work each problem like a help desk ticket.
 
 > **Scope note:** this is a home lab with self-generated tickets, not production support experience.
 
@@ -12,6 +12,7 @@ A home lab that simulates Level 1 IT support. The goal is to run a real ticketin
 - **User PC:** a Windows 11 Enterprise evaluation VM in VirtualBox, supported over Remote Desktop
 - **Tickets:** 5 incidents and 1 service request, each with a knowledge base article
 - **Scripts:** Python for setup, first-look diagnostics and ticket metrics
+- **Planned feature:** a small monitor that notices problems on the user PC, opens the ticket by itself, and flags repeated failed sign-ins for a security team
 
 ## Folders
 
@@ -35,6 +36,9 @@ docker compose -f docker/docker-compose.yml up -d          # start GLPI
 uv run scripts/check_glpi.py                               # is it up, and private to this PC?
 uv run scripts/initialize_glpi.py                          # categories, SLAs, users
 uv run scripts/new_lab_vm.py <path to Windows 11 ISO>      # create the VM
+uv run scripts/install_windows.py <path to Windows 11 ISO>  # install Windows, then restart it once
+uv run scripts/finish_windows.py --snapshot                # standard user, checks, snapshot
+uv run scripts/set_up_support.py <path to Python installer> # Python, Remote Desktop, baseline report
 uv run python -m unittest discover tests                   # run the tests
 ```
 

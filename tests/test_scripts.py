@@ -15,6 +15,7 @@ import collect_diagnostics as diagnostics
 import finish_windows
 import install_windows
 import new_lab_env
+import set_up_support
 import ticket_metrics as metrics
 
 HEADER = "ID;Title;Opening date;Resolution date\n"
@@ -141,6 +142,16 @@ class InstallWindowsTests(TempFolderTest):
         self.assertEqual(set(first), {"labadmin", "labuser"})
         self.assertNotEqual(first["labadmin"], first["labuser"])
         self.assertEqual(first, install_windows.load_passwords(path))
+
+
+class SupportSetupTests(unittest.TestCase):
+    def test_home_network_is_hidden_but_lab_addresses_stay(self):
+        report = ("   Connection-specific DNS Suffix  . : myprovider.net\n"
+                  "   IPv4 Address. . . : 10.0.2.15(Preferred)\n   DNS Servers . . . : 192.168.1.1\n")
+        hidden = set_up_support.hide_home_network(report)
+        self.assertNotIn("myprovider", hidden)
+        self.assertNotIn("192.168", hidden)
+        self.assertIn("10.0.2.15", hidden)
 
 
 class FinishWindowsTests(unittest.TestCase):

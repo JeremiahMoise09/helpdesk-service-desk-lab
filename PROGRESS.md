@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** Phase 4 - take screenshot 05 (winver plus the snapshot list), then start Phase 5.
+**Next session starts at:** Phase 4 - take screenshot 05 (winver plus the snapshot list), then connect with Remote Desktop as `labuser` (Phase 5).
 
 ## Phases
 
@@ -30,7 +30,9 @@
   - [ ] Screenshot: `05-vm-winver-and-snapshot.png`
 - [ ] **Phase 5: Remote Desktop and diagnostics script** (screenshots 06, 07)
   - [x] `scripts/collect_diagnostics.py` written and tested on the host PC
-  - [ ] Install Python in the VM, turn on RDP, run the script there, take the `baseline-rdp-ready` snapshot
+  - [x] `scripts/set_up_support.py` installs Python in the VM, turns on Remote Desktop and saves the healthy baseline report (8 checks pass)
+  - [ ] Connect from this PC as `labuser`, take screenshots 06 and 07
+  - [ ] Take the `baseline-rdp-ready` snapshot
 - [ ] **Practice: 6 tickets and 6 KB articles**
   - [ ] T-001 Wrong DNS server
   - [ ] T-002 RDP blocked by firewall
@@ -41,12 +43,18 @@
 - [ ] **Phase 6: Ticket metrics script** (screenshot 08)
   - [x] `scripts/ticket_metrics.py` written and tested on made-up data
   - [ ] Run it on the real GLPI export after the 6 tickets
-- [ ] **Phase 7: Publish** (screenshot 09)
+- [ ] **Phase 7: The PC that reports its own problems** (screenshot 09)
+  - [ ] Python monitor in the VM detects faults and opens GLPI tickets by itself
+  - [ ] Repeated failed sign-ins become a security ticket marked for SOC escalation
+  - [ ] Measure time-to-ticket, manual vs. automatic
+- [ ] **Phase 8: Publish** (screenshot 10)
 
 ## Decisions
 
 - **Official `glpi/glpi:10.0.28` image** instead of `diouxx/glpi`. The other image is about 2 years old and installs the latest GLPI by default, which may not match the 10.x menus.
 - **All code is Python**, standard library only, so there is nothing to install. It replaced earlier PowerShell and PHP versions. Docker config stays in YAML and INI because Docker and PHP need those formats.
+- **Theme: the IT desk of Coralis Health, a fictional clinic group.** The focus is spotting security incidents that first look like normal support tickets.
+- **One custom feature instead of publishing an app.** GLPI is already a finished product, so a monitor that opens its own tickets shows more original work. It comes after the 6 manual tickets, so there is an honest "before" time to compare with.
 - **VM and ISO live on X:** because C: does not have enough free space.
 
 ## Notes / Issues
@@ -65,3 +73,5 @@
 - **Second install attempt used the wrong disc.** The first try had swapped the Windows ISO for a small generated one, and the script reused whatever was attached. It now takes the ISO path directly.
 - **Couldn't run commands in the VM after the install.** `sc query VBoxService` showed error 1077: the service had not been started since boot. Restarting Windows fixed it.
 - **UAC blocked the setup commands.** Commands sent from the host run without admin rights, even as an administrator. The script now opens an admin window on the VM's desktop and approves the UAC prompt, instead of turning UAC off. The checks run there too, so "file not found" can't really mean "not allowed to look".
+- **The baseline report showed home network details.** It included the home router's address and the internet provider's name. The script now hides both before saving the report to the repo.
+- **A healthy PC looked broken.** The report listed a Remote Desktop firewall rule as DISABLED. It belongs to a separate WebSocket feature that is off on the clean VM, so the report now skips it.

@@ -188,7 +188,8 @@ def remote_desktop() -> str:
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, FIREWALL_KEY) as key:
         for index in range(winreg.QueryInfoKey(key)[1]):
             name, text, _ = winreg.EnumValue(key, index)
-            if name.startswith("RemoteDesktop-"):
+            # The WebSocket (WSS) rule is a separate feature that is normally off, so skip it
+            if name.startswith("RemoteDesktop-") and not name.endswith("-WSS"):
                 rule = parse_firewall_rule(text)
                 state = "Enabled" if rule.get("Active") == "TRUE" else "DISABLED"
                 rules.append(f"  {state:9} {name} (port {rule.get('LPort', 'any')})")
