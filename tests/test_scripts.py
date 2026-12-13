@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 import collect_diagnostics as diagnostics
+import install_windows
 import new_lab_env
 import ticket_metrics as metrics
 
@@ -113,6 +114,30 @@ class DiagnosticsTests(unittest.TestCase):
                   + "labuser".ljust(25) + "\nThe command completed successfully.\n")
         self.assertEqual(diagnostics.parse_user_names(output),
                          ["Administrator", "Front Desk", "labadmin", "labuser"])
+
+
+class InstallWindowsTests(TempFolderTest):
+    """Setup wipes the VM's disk, so these checks matter."""
+
+    def test_allows_a_powered_off_empty_vm(self):
+        self.assertIsNone(install_windows.reason_not_to_install({"VMState": "poweroff"}, 2_000_000))
+
+    def test_refuses_a_running_vm(self):
+        self.assertIn("not powered off", install_windows.reason_not_to_install({"VMState": "running"}, 0))
+
+    def test_refuses_a_vm_with_snapshots(self):
+        info = {"VMState": "poweroff", "SnapshotName": "clean-baseline"}
+        self.assertIn("snapshots", install_windows.reason_not_to_install(info, 0))
+
+    def test_refuses_a_used_disk(self):
+        self.assertIn("not empty", install_windows.reason_not_to_install({"VMState": "poweroff"}, 20 * 1024**3))
+
+    def test_passwords_are_created_once_and_kept(self):
+        path = self.folder / "secrets" / "vm.env"
+        first = install_windows.load_passwords(path)
+        self.assertEqual(set(first), {"labadmin", "labuser"})
+        self.assertNotEqual(first["labadmin"], first["labuser"])
+        self.assertEqual(first, install_windows.load_passwords(path))
 
 
 if __name__ == "__main__":

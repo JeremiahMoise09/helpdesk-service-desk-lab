@@ -53,7 +53,7 @@ def main() -> int:
     parser.add_argument("--name", default="WIN11-USER01")
     parser.add_argument("--folder", type=Path, default=Path("X:/VMs"))
     parser.add_argument("--memory-mb", type=int, default=4096)
-    parser.add_argument("--cpus", type=int, default=2)
+    parser.add_argument("--cpus", type=int, default=4, help="2 can hang at boot when Hyper-V (Docker) is on")
     parser.add_argument("--disk-gb", type=int, default=64, help="Windows 11 asks for at least 64")
     parser.add_argument("--rdp-port", type=int, default=3390)
     args = parser.parse_args()
