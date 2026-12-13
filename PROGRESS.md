@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** Phase 4 - take screenshot 05 (winver plus the snapshot list), then connect with Remote Desktop as `labuser` (Phase 5).
+**Next session starts at:** Phase 5 - take screenshot 07 (diagnostics over Remote Desktop), then start ticket T-001.
 
 ## Phases
 
@@ -21,18 +21,19 @@
   - [x] Test ticket: New -> Processing -> Solved, with both SLAs
   - [x] Screenshot: `03-glpi-sla-and-categories.png` (shows the SLAs)
   - [x] Screenshot: `04-test-ticket-sla.png`, taken after the ticket is submitted
-- [ ] **Phase 4: Build the Windows 11 VM** (screenshot 05)
-  - [x] `scripts/new_lab_vm.py` creates WIN11-USER01 with EFI, TPM 2.0 and Secure Boot (never started yet)
+- [x] **Phase 4: Build the Windows 11 VM** (screenshot 05)
+  - [x] `scripts/new_lab_vm.py` creates WIN11-USER01 with EFI, TPM 2.0 and Secure Boot
   - [x] `scripts/install_windows.py` installs Windows with no clicking
   - [ ] Optional: fix the slow USB connection to X: (decided to install at the slow speed for now)
   - [x] Install Windows (about 38 minutes on the slow USB connection)
   - [x] `scripts/finish_windows.py` creates `labuser`, passes 11 checks and takes the `clean-baseline` snapshot
-  - [ ] Screenshot: `05-vm-winver-and-snapshot.png`
+  - [x] Screenshot: `05-vm-winver-and-snapshot.png`
 - [ ] **Phase 5: Remote Desktop and diagnostics script** (screenshots 06, 07)
   - [x] `scripts/collect_diagnostics.py` written and tested on the host PC
   - [x] `scripts/set_up_support.py` installs Python in the VM, turns on Remote Desktop and saves the healthy baseline report (8 checks pass)
-  - [ ] Connect from this PC as `labuser`, take screenshots 06 and 07
-  - [ ] Take the `baseline-rdp-ready` snapshot
+  - [x] Connect from this PC as `labuser` with Remote Desktop, screenshot `06-rdp-session.png`
+  - [x] Take the `baseline-rdp-ready` snapshot
+  - [ ] Screenshot: `07-diagnostics-baseline.png`
 - [ ] **Practice: 6 tickets and 6 KB articles**
   - [ ] T-001 Wrong DNS server
   - [ ] T-002 RDP blocked by firewall
