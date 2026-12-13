@@ -11,6 +11,7 @@ services:
     container_name: glpi-db
     restart: unless-stopped
     environment:
+      TZ: America/New_York
       # Real values come from docker/.env, which git ignores
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Run scripts/New-LabEnv.ps1 first}
       MARIADB_DATABASE: glpidb
@@ -34,6 +35,7 @@ services:
       mariadb:
         condition: service_healthy   # wait until the database is ready
     environment:
+      TZ: America/New_York
       # With these set, GLPI creates its own tables on first start
       GLPI_DB_HOST: mariadb
       GLPI_DB_PORT: "3306"
@@ -44,6 +46,7 @@ services:
       - "127.0.0.1:8080:80"   # this PC only, not the rest of the network
     volumes:
       - glpi-data:/var/glpi   # config, uploaded files and logs
+      - ./timezone.ini:/usr/local/etc/php/conf.d/zz-timezone.ini:ro
 
 # Docker-managed storage. Not a folder on X:, because exFAT has no Linux permissions.
 volumes:
