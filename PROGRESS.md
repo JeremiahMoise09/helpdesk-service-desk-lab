@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** Phase 2 - log in to GLPI, change the default password, take screenshot 02.
+**Next session starts at:** Phase 3 - submit the TEST ticket in GLPI, then move the T9 to a faster USB connection.
 
 ## Phases
 
@@ -10,16 +10,17 @@
   - [x] Install VirtualBox (7.2.22, default VM folder set to `X:\VMs`)
   - [x] Download the Windows 11 Enterprise Evaluation ISO to `X:\isos\`
   - [x] Screenshot: `screenshots/01-preflight-checks.png`
-- [ ] **Phase 2: Run GLPI in Docker**
+- [x] **Phase 2: Run GLPI in Docker**
   - [x] Compose file, random lab passwords, both containers running
   - [x] `scripts/check_glpi.py` passes, and data survives recreating the containers
-  - [ ] Log in and change the default `glpi` password
-  - [ ] Screenshot: `screenshots/02-glpi-running.png`
+  - [x] Log in and change the default `glpi` password
+  - [x] Screenshot: `screenshots/02-glpi-running.png`
 - [ ] **Phase 3: Configure GLPI**
   - [x] `scripts/initialize_glpi.py` creates the categories, SLAs, users and KB categories, and turns off the sample accounts
-  - [ ] Set passwords for `maria.lopez` and `jeremiah.tech`
+  - [x] Set passwords for `maria.lopez` and `jeremiah.tech`
   - [ ] Test ticket: New -> Processing -> Solved, with both SLAs
-  - [ ] Screenshots: `03-glpi-sla-and-categories.png`, `04-test-ticket-sla.png`
+  - [x] Screenshot: `03-glpi-sla-and-categories.png` (shows the SLAs)
+  - [ ] Screenshot: `04-test-ticket-sla.png`, taken after the ticket is submitted
 - [ ] **Phase 4: Build the Windows 11 VM** (screenshot 05)
   - [x] `scripts/new_lab_vm.py` creates WIN11-USER01 with EFI, TPM 2.0 and Secure Boot (never started yet)
   - [ ] Fix the slow USB connection to X: and retest
@@ -48,7 +49,7 @@
 ## Notes / Issues
 
 - Docker Desktop keeps its images in a disk file on C:, so image downloads land on C: by default. Moving that file would also move other containers' data onto exFAT, so the GLPI and MariaDB images stay on C:. Both are downloaded.
-- **X: is slow.** Hashing the 7.66 GB ISO took over 10 minutes, so I measured the drive: a Samsung T9 SSD read at only 36 MB/s. That is typical of a USB 2.0 connection, so the cable or port is the likely cause. Not fixed yet; retest before building the VM.
+- **X: is slow.** Hashing the 7.66 GB ISO took over 10 minutes, so I measured the drive: a Samsung T9 SSD read at only 36 MB/s. That is typical of a USB 2.0 connection, so the cable or port is the likely cause. Windows later confirmed it: the drive supports 10 Gbps but is connected at USB 2.0 speed (480 Mbps). Not fixed yet; retest before building the VM.
 - **Password script failed on first run.** `New-LabEnv.ps1` used `$PSScriptRoot` as a `param()` default, which is empty in PowerShell 5.1 when a script runs with `-File`. Moved it into the script body. The compose file refused to start without passwords, so GLPI never ran with blank ones.
 - **Technician got the wrong profile.** GLPI said the `jeremiah.tech` account was created, but the database showed Self-Service instead of Technician. New users get the default profile when the script runs without an admin logged in. Fixed by setting the profile directly, and the script now reads it back to check.
 - **Ticket clock was 5 hours ahead.** Both containers ran on UTC. Set `TZ` in the compose file and `date.timezone` for PHP, then confirmed the PC, PHP and database clocks match.
