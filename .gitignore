@@ -1,0 +1,26 @@
+# Secrets
+.env
+*.key
+*.pem
+secrets/
+
+# VM disks and install images (too big for git)
+*.iso
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.vbox
+*.vbox-prev
+*.ova
+*.qcow2
+
+# Personal planning notes (kept on this PC only)
+docs/PLAN.md
+docs/PREFLIGHT.md
+
+# Tooling and OS clutter
+__pycache__/
+node_modules/
+.venv/
+Thumbs.db
