@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** Phase 3 - submit the TEST ticket in GLPI, then move the T9 to a faster USB connection.
+**Next session starts at:** Phase 4 - finish the Windows install, then run `scripts/finish_windows.py --snapshot`.
 
 ## Phases
 
@@ -15,15 +15,16 @@
   - [x] `scripts/check_glpi.py` passes, and data survives recreating the containers
   - [x] Log in and change the default `glpi` password
   - [x] Screenshot: `screenshots/02-glpi-running.png`
-- [ ] **Phase 3: Configure GLPI**
+- [x] **Phase 3: Configure GLPI**
   - [x] `scripts/initialize_glpi.py` creates the categories, SLAs, users and KB categories, and turns off the sample accounts
   - [x] Set passwords for `maria.lopez` and `jeremiah.tech`
-  - [ ] Test ticket: New -> Processing -> Solved, with both SLAs
+  - [x] Test ticket: New -> Processing -> Solved, with both SLAs
   - [x] Screenshot: `03-glpi-sla-and-categories.png` (shows the SLAs)
-  - [ ] Screenshot: `04-test-ticket-sla.png`, taken after the ticket is submitted
+  - [x] Screenshot: `04-test-ticket-sla.png`, taken after the ticket is submitted
 - [ ] **Phase 4: Build the Windows 11 VM** (screenshot 05)
   - [x] `scripts/new_lab_vm.py` creates WIN11-USER01 with EFI, TPM 2.0 and Secure Boot (never started yet)
-  - [ ] Fix the slow USB connection to X: and retest
+  - [x] `scripts/install_windows.py` installs Windows with no clicking
+  - [ ] Optional: fix the slow USB connection to X: (decided to install at the slow speed for now)
   - [ ] Install Windows, test the VM's speed, take the `clean-baseline` snapshot
 - [ ] **Phase 5: Remote Desktop and diagnostics script** (screenshots 06, 07)
   - [x] `scripts/collect_diagnostics.py` written and tested on the host PC
@@ -58,3 +59,5 @@
 - The PowerShell notes above are from the first version of the scripts, before the move to Python.
 - **Setting up GLPI without PHP.** The Python script uses GLPI's REST API, which is off by default. It turns the API on for this PC only and always turns it off again. Tested with a wrong password too, to prove the API doesn't get left on.
 - **Diagnostics in Python.** `ping` reports success for "Destination host unreachable", so the script looks for a real reply. DNS is tested with `nslookup`, so a cached answer can't hide a DNS fault.
+- **VM froze on a black screen.** It hung in the firmware before Windows setup started. The log showed VirtualBox running on top of Hyper-V, which Docker needs, and stopping at `PciHostBridgeDxe`. That matches VirtualBox bug #799: VMs with exactly 2 CPUs can hang this way. Changed the VM to 4 CPUs and it started.
+- **Second install attempt used the wrong disc.** The first try had swapped the Windows ISO for a small generated one, and the script reused whatever was attached. It now takes the ISO path directly.
