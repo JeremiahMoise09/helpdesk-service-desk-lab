@@ -1,0 +1,51 @@
+# GLPI service desk for the Level 1 lab.
+# Start:  docker compose -f docker\docker-compose.yml up -d
+# Stop:   docker compose -f docker\docker-compose.yml stop
+# WARNING: "down -v" deletes the volumes, which deletes every ticket.
+
+name: glpi-lab
+
+services:
+  mariadb:
+    image: mariadb:10.11
+    container_name: glpi-db
+    restart: unless-stopped
+    environment:
+      # Real values come from docker/.env, which git ignores
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Run scripts/New-LabEnv.ps1 first}
+      MARIADB_DATABASE: glpidb
+      MARIADB_USER: glpi_user
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Run scripts/New-LabEnv.ps1 first}
+    volumes:
+      - glpi-db-data:/var/lib/mysql
+    # No "ports" entry: only the GLPI container can reach the database
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  glpi:
+    image: glpi/glpi:10.0.28   # pinned, so the menus match the notes
+    container_name: glpi-app
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy   # wait until the database is ready
+    environment:
+      # With these set, GLPI creates its own tables on first start
+      GLPI_DB_HOST: mariadb
+      GLPI_DB_PORT: "3306"
+      GLPI_DB_NAME: glpidb
+      GLPI_DB_USER: glpi_user
+      GLPI_DB_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "127.0.0.1:8080:80"   # this PC only, not the rest of the network
+    volumes:
+      - glpi-data:/var/glpi   # config, uploaded files and logs
+
+# Docker-managed storage. Not a folder on X:, because exFAT has no Linux permissions.
+volumes:
+  glpi-db-data:
+  glpi-data:
