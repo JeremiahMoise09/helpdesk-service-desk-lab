@@ -1,13 +1,13 @@
 # Progress
 
-**Next session starts at:** Phase 1 - finish the remaining unchecked items.
+**Next session starts at:** Phase 1 - download the Windows 11 ISO and take screenshot 01. Then decide where the Docker images go (see Notes).
 
 ## Phases
 
 - [ ] **Phase 1: Scaffold and preflight**
   - [x] Create folders, `.gitignore`, README and this file
-  - [ ] Create the GitHub repo and push
-  - [ ] Install VirtualBox
+  - [x] Create the GitHub repo and push
+  - [x] Install VirtualBox (7.2.22, default VM folder set to `X:\VMs`)
   - [ ] Download the Windows 11 Enterprise Evaluation ISO to `X:\isos\`
   - [ ] Screenshot: `screenshots/01-preflight-checks.png`
 - [ ] **Phase 2: Run GLPI in Docker** (screenshot 02)
@@ -31,4 +31,4 @@
 
 ## Notes / Issues
 
-- Docker Desktop keeps its images in a disk file on C:, so image downloads land on C: by default.
+- Docker Desktop keeps its images in a disk file on C:, so image downloads land on C: by default. Images are not downloaded yet; waiting on a decision.
