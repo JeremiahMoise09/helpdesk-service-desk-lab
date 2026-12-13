@@ -1,15 +1,15 @@
 # Progress
 
-**Next session starts at:** Phase 1 - download the Windows 11 ISO and take screenshot 01. Phase 2 can start while the ISO downloads.
+**Next session starts at:** Phase 2 - run GLPI in Docker. Before Phase 4, fix the slow USB connection to X: (see Notes).
 
 ## Phases
 
-- [ ] **Phase 1: Scaffold and preflight**
+- [x] **Phase 1: Scaffold and preflight**
   - [x] Create folders, `.gitignore`, README and this file
   - [x] Create the GitHub repo and push
   - [x] Install VirtualBox (7.2.22, default VM folder set to `X:\VMs`)
-  - [ ] Download the Windows 11 Enterprise Evaluation ISO to `X:\isos\`
-  - [ ] Screenshot: `screenshots/01-preflight-checks.png`
+  - [x] Download the Windows 11 Enterprise Evaluation ISO to `X:\isos\`
+  - [x] Screenshot: `screenshots/01-preflight-checks.png`
 - [ ] **Phase 2: Run GLPI in Docker** (screenshot 02)
 - [ ] **Phase 3: Configure GLPI** - categories, SLAs, users, knowledge base (screenshots 03, 04)
 - [ ] **Phase 4: Build the Windows 11 VM** - then test its speed before going on (screenshot 05)
@@ -32,3 +32,4 @@
 ## Notes / Issues
 
 - Docker Desktop keeps its images in a disk file on C:, so image downloads land on C: by default. Moving that file would also move other containers' data onto exFAT, so the GLPI and MariaDB images stay on C:. Both are downloaded.
+- **X: is slow.** Hashing the 7.66 GB ISO took over 10 minutes, so I measured the drive: a Samsung T9 SSD read at only 36 MB/s. That is typical of a USB 2.0 connection, so the cable or port is the likely cause. Not fixed yet; retest before building the VM.
