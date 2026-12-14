@@ -8,11 +8,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 import collect_diagnostics as diagnostics
 import finish_windows
+import inject_fault
 import install_windows
 import new_lab_env
 import set_up_support
@@ -174,6 +176,47 @@ class FinishWindowsTests(unittest.TestCase):
     def test_missing_answers_are_an_error(self):
         with self.assertRaises(RuntimeError):
             self.grade(["True"])
+
+
+class InjectFaultTests(unittest.TestCase):
+    """Uses a pretend VM that replies with the answers we give it."""
+
+    def run_script(self, *arguments: str, replies: list[list[str]]) -> tuple[int, list[str]]:
+        guest = mock.Mock()
+        guest.run_as_admin.side_effect = replies
+        with mock.patch.object(inject_fault, "Guest", return_value=guest), \
+                mock.patch.object(inject_fault, "load_passwords", return_value={"labadmin": "made-up"}), \
+                mock.patch.object(sys, "argv", ["inject_fault.py", "T-001", *arguments]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            code = inject_fault.main()
+        return code, [call.args[0] for call in guest.run_as_admin.call_args_list]
+
+    healthy = ["True"] * 3
+    broken = ["True", "True", "False", "False"]
+
+    def test_leaves_the_pc_broken(self):
+        code, steps = self.run_script(replies=[self.healthy, self.broken])
+        self.assertEqual((code, len(steps)), (0, 2))
+
+    def test_breaks_both_dns_servers(self):
+        _, steps = self.run_script(replies=[self.healthy, self.broken])
+        for address in inject_fault.BAD_DNS:
+            self.assertIn(address, steps[1])
+
+    def test_changes_nothing_on_an_unhealthy_pc(self):
+        code, steps = self.run_script(replies=[["True", "False", "False"]])
+        self.assertEqual((code, len(steps)), (1, 1))
+        self.assertNotIn("Set-DnsClientServerAddress", steps[0])
+
+    def test_undoes_a_fault_that_did_not_work(self):
+        code, steps = self.run_script(replies=[self.healthy, ["True"] * 4, self.healthy])
+        self.assertEqual(code, 1)
+        self.assertIn("-ResetServerAddresses", steps[2])
+
+    def test_test_mode_undoes_the_fault(self):
+        code, steps = self.run_script("--test", replies=[self.healthy, self.broken, self.healthy])
+        self.assertEqual(code, 0)
+        self.assertIn("-ResetServerAddresses", steps[2])
 
 
 if __name__ == "__main__":

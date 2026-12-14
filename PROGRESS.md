@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** Phase 5 - take screenshot 07 (diagnostics over Remote Desktop), then start ticket T-001.
+**Next session starts at:** Phase 5 - take screenshot 07 while the VM is healthy, then run `scripts/inject_fault.py T-001 --test` before starting ticket T-001.
 
 ## Phases
 
@@ -36,6 +36,8 @@
   - [ ] Screenshot: `07-diagnostics-baseline.png`
 - [ ] **Practice: 6 tickets and 6 KB articles**
   - [ ] T-001 Wrong DNS server
+    - [x] Fault script, its unit tests and the ticket worksheet are ready
+    - [ ] Fault tested in the VM
   - [ ] T-002 RDP blocked by firewall
   - [ ] T-003 Print Spooler stopped
   - [ ] T-004 Disabled account
@@ -76,3 +78,5 @@
 - **UAC blocked the setup commands.** Commands sent from the host run without admin rights, even as an administrator. The script now opens an admin window on the VM's desktop and approves the UAC prompt, instead of turning UAC off. The checks run there too, so "file not found" can't really mean "not allowed to look".
 - **The baseline report showed home network details.** It included the home router's address and the internet provider's name. The script now hides both before saving the report to the repo.
 - **A healthy PC looked broken.** The report listed a Remote Desktop firewall rule as DISABLED. It belongs to a separate WebSocket feature that is off on the clean VM, so the report now skips it.
+- **The VM froze while shutting down.** Remote Desktop and screen capture stopped responding, and over 20 seconds the VM used about 2 CPU cores with no disk activity. An open port 3390 proved nothing, because VirtualBox holds it open, so I checked for a real Remote Desktop reply. Cause not confirmed; the PC was very low on memory (0.5 GB free). Forced it off and restored `baseline-rdp-ready`, and Remote Desktop answered again.
+- **T-001 fault changed before use.** The plan only replaced the IPv4 DNS server, but the VM also has an IPv6 one that could have kept websites working. The fault now replaces both, and the script checks that only DNS broke.
