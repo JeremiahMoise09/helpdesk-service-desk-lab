@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** Phase 5 - take screenshot 07 while the VM is healthy, then run `scripts/inject_fault.py T-001 --test` before starting ticket T-001.
+**Next session starts at:** Work ticket T-001 in GLPI. The VM is already broken on purpose, so don't restore the snapshot first.
 
 ## Phases
 
@@ -28,16 +28,16 @@
   - [x] Install Windows (about 38 minutes on the slow USB connection)
   - [x] `scripts/finish_windows.py` creates `labuser`, passes 11 checks and takes the `clean-baseline` snapshot
   - [x] Screenshot: `05-vm-winver-and-snapshot.png`
-- [ ] **Phase 5: Remote Desktop and diagnostics script** (screenshots 06, 07)
+- [x] **Phase 5: Remote Desktop and diagnostics script** (screenshots 06, 07)
   - [x] `scripts/collect_diagnostics.py` written and tested on the host PC
   - [x] `scripts/set_up_support.py` installs Python in the VM, turns on Remote Desktop and saves the healthy baseline report (8 checks pass)
   - [x] Connect from this PC as `labuser` with Remote Desktop, screenshot `06-rdp-session.png`
   - [x] Take the `baseline-rdp-ready` snapshot
-  - [ ] Screenshot: `07-diagnostics-baseline.png`
+  - [x] Screenshot: `07-diagnostics-baseline.png`
 - [ ] **Practice: 6 tickets and 6 KB articles**
   - [ ] T-001 Wrong DNS server
     - [x] Fault script, its unit tests and the ticket worksheet are ready
-    - [ ] Fault tested in the VM
+    - [x] Fault tested in the VM: only DNS breaks, and undoing it works
   - [ ] T-002 RDP blocked by firewall
   - [ ] T-003 Print Spooler stopped
   - [ ] T-004 Disabled account
