@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** Finish T-001: add the fix-command correction to GLPI ticket 3, add KB-001 to the GLPI knowledge base and link it, then close the ticket. Then T-002 (restore `baseline-rdp-ready` first).
+**Next session starts at:** T-002 (Remote Desktop blocked). Restore `baseline-rdp-ready` first, then add the T-002 fault to `scripts/inject_fault.py`.
 
 ## Phases
 
@@ -35,11 +35,11 @@
   - [x] Take the `baseline-rdp-ready` snapshot
   - [x] Screenshot: `07-diagnostics-baseline.png`
 - [ ] **Practice: 6 tickets and 6 KB articles**
-  - [ ] T-001 Wrong DNS server
+  - [x] T-001 Wrong DNS server
     - [x] Fault script, its unit tests and the ticket worksheet are ready
     - [x] Fault tested in the VM: only DNS breaks, and undoing it works
     - [x] Worked as GLPI ticket 3: solved in 136 minutes (SLA met), write-up and KB-001 drafted
-    - [ ] Correction follow-up, KB-001 in GLPI, ticket closed
+    - [x] KB-001 added to GLPI and linked, ticket closed by Maria (the correction follow-up was skipped: GLPI does not allow follow-ups on closed tickets, so the worksheet and KB carry the right command)
   - [ ] T-002 RDP blocked by firewall
   - [ ] T-003 Print Spooler stopped
   - [ ] T-004 Disabled account
