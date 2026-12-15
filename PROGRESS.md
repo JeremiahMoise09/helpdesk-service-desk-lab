@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** Work ticket T-001 in GLPI. The VM is already broken on purpose, so don't restore the snapshot first.
+**Next session starts at:** Finish T-001: add the fix-command correction to GLPI ticket 3, add KB-001 to the GLPI knowledge base and link it, then close the ticket. Then T-002 (restore `baseline-rdp-ready` first).
 
 ## Phases
 
@@ -38,6 +38,8 @@
   - [ ] T-001 Wrong DNS server
     - [x] Fault script, its unit tests and the ticket worksheet are ready
     - [x] Fault tested in the VM: only DNS breaks, and undoing it works
+    - [x] Worked as GLPI ticket 3: solved in 136 minutes (SLA met), write-up and KB-001 drafted
+    - [ ] Correction follow-up, KB-001 in GLPI, ticket closed
   - [ ] T-002 RDP blocked by firewall
   - [ ] T-003 Print Spooler stopped
   - [ ] T-004 Disabled account
@@ -80,3 +82,5 @@
 - **A healthy PC looked broken.** The report listed a Remote Desktop firewall rule as DISABLED. It belongs to a separate WebSocket feature that is off on the clean VM, so the report now skips it.
 - **The VM froze while shutting down.** Remote Desktop and screen capture stopped responding, and over 20 seconds the VM used about 2 CPU cores with no disk activity. An open port 3390 proved nothing, because VirtualBox holds it open, so I checked for a real Remote Desktop reply. Cause not confirmed; the PC was very low on memory (0.5 GB free). Forced it off and restored `baseline-rdp-ready`, and Remote Desktop answered again.
 - **T-001 fault changed before use.** The plan only replaced the IPv4 DNS server, but the VM also has an IPv6 one that could have kept websites working. The fault now replaces both, and the script checks that only DNS broke.
+- **Ticket times reconstructed from evidence.** I didn't write down when each T-001 check happened. The times come from GLPI, the diagnostics report filenames and the VM's PowerShell log. Two steps had no record, so the write-up gives a time range for them instead of a guess.
+- **Wrong command in the first T-001 write-up.** It said `Get-DnsClientServerAddress` (which only shows settings) instead of `Set-...`. Fixed in the worksheet; GLPI gets a correction follow-up, because a solved ticket's solution shouldn't be quietly rewritten.
