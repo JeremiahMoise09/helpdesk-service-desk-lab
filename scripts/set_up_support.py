@@ -3,7 +3,8 @@
 Run this with labadmin signed in to the VM. Don't use the VM while it runs. It:
   1. installs Python in the VM, for the diagnostics script
   2. turns on Remote Desktop, keeps Network Level Authentication on, and lets labuser connect
-  3. copies collect_diagnostics.py to C:\\Support, runs it as administrator, and saves
+  3. keeps the VM's screen on, so a black screen always means a real problem
+  4. copies collect_diagnostics.py to C:\\Support, runs it as administrator, and saves
      the report on this PC as the "healthy" baseline
 VirtualBox only forwards Remote Desktop from 127.0.0.1:3390, so other PCs can't reach it.
 
@@ -24,7 +25,11 @@ TERMINAL_SERVER = r"HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server"
 PYTHON = r"C:\Program Files\Python315\python.exe"
 REPORT = r"C:\Support\baseline"
 
+SCREEN_STAYS_ON = ("[bool](powercfg /query SCHEME_CURRENT SUB_VIDEO VIDEOIDLE | "
+                   "Select-String 'Current AC Power Setting Index: 0x00000000')")
+
 SETUP = rf"""
+powercfg /change monitor-timeout-ac 0
 New-Item -ItemType Directory -Force C:\Support | Out-Null
 Copy-Item {GUEST_FOLDER}\collect_diagnostics.py C:\Support -Force
 if (-not (Test-Path '{PYTHON}')) {{
@@ -51,6 +56,7 @@ CHECKS = [
      "@(Get-NetFirewallRule -DisplayGroup 'Remote Desktop' | Where-Object Enabled -ne 'True').Count", "0"),
     ("labuser may use Remote Desktop",
      "@(Get-LocalGroupMember 'Remote Desktop Users' | Where-Object Name -like '*\\labuser').Count", "1"),
+    ("Screen never turns off", SCREEN_STAYS_ON, "True"),
     ("Diagnostics report was written", f"@(Get-ChildItem {REPORT}\\diag-*.txt).Count", "1"),
 ]
 

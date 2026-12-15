@@ -16,8 +16,10 @@ from pathlib import Path
 
 from finish_windows import Guest, grade
 from install_windows import load_passwords
+from set_up_support import rdp_answers
 
 ADAPTER = "Ethernet"
+RDP_PORT = 3390  # this PC's port, which VirtualBox forwards to 3389 in the VM
 # Addresses reserved for documentation (RFC 5737 and RFC 3849), so no real server ever answers.
 # Both are needed: with only the IPv4 one, Windows could still use its IPv6 DNS server.
 BAD_DNS = ["192.0.2.53", "2001:db8::53"]
@@ -29,6 +31,7 @@ class Fault:
     undo_code: str
     healthy: list[tuple[str, str, str]]  # (what we check, PowerShell that checks it, expected answer)
     broken: list[tuple[str, str, str]]
+    breaks_rdp: bool = False  # also test Remote Desktop from this PC, the way a technician connects
 
 
 def ping(address: str) -> str:
@@ -37,6 +40,8 @@ def ping(address: str) -> str:
 
 DNS_LOOKUP = "[bool](Resolve-DnsName example.com -Type A -DnsOnly -ErrorAction SilentlyContinue)"
 WEBSITE = "curl.exe -s -o NUL -m 20 https://example.com; $LASTEXITCODE -eq 0"
+RDP_RULES_ON = "@(Get-NetFirewallRule -DisplayGroup 'Remote Desktop' | Where-Object Enabled -eq 'True').Count -gt 0"
+RDP_SERVICE = "(Get-Service TermService).Status"
 BAD_LIST = ",".join(f"'{address}'" for address in BAD_DNS)
 
 FAULTS = {
@@ -53,13 +58,31 @@ FAULTS = {
                 ("DNS is broken", DNS_LOOKUP, "False"),
                 ("Websites don't load", WEBSITE, "False")],
     ),
+    "T-002": Fault(
+        break_code="Disable-NetFirewallRule -DisplayGroup 'Remote Desktop'",
+        undo_code="Enable-NetFirewallRule -DisplayGroup 'Remote Desktop'",
+        healthy=[("Firewall lets Remote Desktop in", RDP_RULES_ON, "True"),
+                 ("Remote Desktop service is running", RDP_SERVICE, "Running"),
+                 ("Websites load", WEBSITE, "True")],
+        broken=[("Firewall no longer lets Remote Desktop in", RDP_RULES_ON, "False"),
+                ("Remote Desktop service still runs", RDP_SERVICE, "Running"),
+                ("Websites still load", WEBSITE, "True")],
+        breaks_rdp=True,
+    ),
 }
 
 
-def run_step(guest: Guest, title: str, code: str, checks: list[tuple[str, str, str]]) -> bool:
+def run_step(guest: Guest, title: str, code: str, checks: list[tuple[str, str, str]],
+             rdp_expected: bool | None = None) -> bool:
+    """Run code in the VM, then check the result. rdp_expected=None skips the Remote Desktop test."""
     print(f"\n{title}")
     questions = "\n".join(f'"$({check})"' for _, check, _ in checks)
-    return grade(guest.run_as_admin(f"{code}\n{questions}"), checks)
+    passed = grade(guest.run_as_admin(f"{code}\n{questions}"), checks)
+    if rdp_expected is None:
+        return passed
+    as_expected = rdp_answers(RDP_PORT) == rdp_expected
+    print(f"{'PASS' if as_expected else 'FAIL'}  Remote Desktop from this PC {'works' if rdp_expected else 'is blocked'}")
+    return passed and as_expected
 
 
 def main() -> int:
@@ -71,23 +94,26 @@ def main() -> int:
     mode.add_argument("--undo", action="store_true", help="only undo the fault")
     args = parser.parse_args()
     fault = FAULTS[args.ticket]
+    rdp_healthy, rdp_broken = (True, False) if fault.breaks_rdp else (None, None)
 
     try:
         with tempfile.TemporaryDirectory() as folder:
             guest = Guest(args.name, Path(folder), load_passwords()["labadmin"])
             guest.wait_until_ready()
             if args.undo:
-                return 0 if run_step(guest, "After undoing the fault", fault.undo_code, fault.healthy) else 1
-            if not run_step(guest, "Before: is the PC healthy?", "", fault.healthy):
-                print("The PC is not healthy, so nothing was changed. Restore baseline-rdp-ready first.")
+                return 0 if run_step(guest, "After undoing the fault", fault.undo_code, fault.healthy,
+                                     rdp_healthy) else 1
+            if not run_step(guest, "Before: is the PC healthy?", "", fault.healthy, rdp_healthy):
+                print("The PC is not healthy, so nothing was changed. Restore baseline-v2 first.")
                 return 1
             broken = False
             try:
-                broken = run_step(guest, "After breaking it", fault.break_code, fault.broken)
+                broken = run_step(guest, "After breaking it", fault.break_code, fault.broken, rdp_broken)
             finally:
                 # Never leave a half-working fault behind
                 if args.test or not broken:
-                    fixed = run_step(guest, "After undoing the fault", fault.undo_code, fault.healthy)
+                    fixed = run_step(guest, "After undoing the fault", fault.undo_code, fault.healthy,
+                                     rdp_healthy)
     except (RuntimeError, OSError, KeyError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1

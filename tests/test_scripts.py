@@ -4,6 +4,7 @@ Usage: uv run python -m unittest discover tests
 """
 import contextlib
 import io
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -156,7 +157,7 @@ class SupportSetupTests(unittest.TestCase):
         self.assertIn("10.0.2.15", hidden)
 
 
-class FinishWindowsTests(unittest.TestCase):
+class FinishWindowsTests(TempFolderTest):
     def grade(self, answers):
         with contextlib.redirect_stdout(io.StringIO()) as output:
             return finish_windows.grade(answers), output.getvalue()
@@ -177,16 +178,26 @@ class FinishWindowsTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.grade(["True"])
 
+    def test_saves_any_number_of_lines_before_done(self):
+        output = self.folder / "output.txt"
+        for code, expected in [("", ["DONE"]), ("'True'", ["True", "DONE"]), ("'a'\n'b'", ["a", "b", "DONE"])]:
+            with self.subTest(code=code):
+                subprocess.run(["powershell", "-NoProfile", "-Command", finish_windows.save_output(code, str(output))],
+                               check=True)
+                self.assertEqual(output.read_text(encoding="ascii").splitlines(), expected)
+
 
 class InjectFaultTests(unittest.TestCase):
     """Uses a pretend VM that replies with the answers we give it."""
 
-    def run_script(self, *arguments: str, replies: list[list[str]]) -> tuple[int, list[str]]:
+    def run_script(self, *arguments: str, replies: list[list[str]], ticket: str = "T-001",
+                   rdp: tuple[bool, ...] = ()) -> tuple[int, list[str]]:
         guest = mock.Mock()
         guest.run_as_admin.side_effect = replies
         with mock.patch.object(inject_fault, "Guest", return_value=guest), \
                 mock.patch.object(inject_fault, "load_passwords", return_value={"labadmin": "made-up"}), \
-                mock.patch.object(sys, "argv", ["inject_fault.py", "T-001", *arguments]), \
+                mock.patch.object(inject_fault, "rdp_answers", side_effect=rdp), \
+                mock.patch.object(sys, "argv", ["inject_fault.py", ticket, *arguments]), \
                 contextlib.redirect_stdout(io.StringIO()):
             code = inject_fault.main()
         return code, [call.args[0] for call in guest.run_as_admin.call_args_list]
@@ -217,6 +228,20 @@ class InjectFaultTests(unittest.TestCase):
         code, steps = self.run_script("--test", replies=[self.healthy, self.broken, self.healthy])
         self.assertEqual(code, 0)
         self.assertIn("-ResetServerAddresses", steps[2])
+
+    rdp_healthy = ["True", "Running", "True"]
+    rdp_broken = ["False", "Running", "True"]
+
+    def test_remote_desktop_fault_is_left_in_place(self):
+        code, steps = self.run_script(ticket="T-002", replies=[self.rdp_healthy, self.rdp_broken], rdp=(True, False))
+        self.assertEqual((code, len(steps)), (0, 2))
+        self.assertIn("Disable-NetFirewallRule", steps[1])
+
+    def test_undoes_the_fault_if_remote_desktop_still_answers(self):
+        code, steps = self.run_script(ticket="T-002", replies=[self.rdp_healthy, self.rdp_broken, self.rdp_healthy],
+                                      rdp=(True, True, True))
+        self.assertEqual(code, 1)
+        self.assertIn("Enable-NetFirewallRule", steps[2])
 
 
 if __name__ == "__main__":

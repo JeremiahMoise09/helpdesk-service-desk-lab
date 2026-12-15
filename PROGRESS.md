@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** T-002 (Remote Desktop blocked). Restore `baseline-rdp-ready` first, then add the T-002 fault to `scripts/inject_fault.py`.
+**Next session starts at:** T-002 (Remote Desktop blocked), in progress. Restore `baseline-v2` before every ticket from now on.
 
 ## Phases
 
@@ -41,6 +41,8 @@
     - [x] Worked as GLPI ticket 3: solved in 136 minutes (SLA met), write-up and KB-001 drafted
     - [x] KB-001 added to GLPI and linked, ticket closed by Maria (the correction follow-up was skipped: GLPI does not allow follow-ups on closed tickets, so the worksheet and KB carry the right command)
   - [ ] T-002 RDP blocked by firewall
+    - [x] Fault script, its unit tests and the ticket worksheet are ready
+    - [ ] Fault tested in the VM
   - [ ] T-003 Print Spooler stopped
   - [ ] T-004 Disabled account
   - [ ] T-005 High CPU
@@ -84,3 +86,7 @@
 - **T-001 fault changed before use.** The plan only replaced the IPv4 DNS server, but the VM also has an IPv6 one that could have kept websites working. The fault now replaces both, and the script checks that only DNS broke.
 - **Ticket times reconstructed from evidence.** I didn't write down when each T-001 check happened. The times come from GLPI, the diagnostics report filenames and the VM's PowerShell log. Two steps had no record, so the write-up gives a time range for them instead of a guess.
 - **Wrong command in the first T-001 write-up.** It said `Get-DnsClientServerAddress` (which only shows settings) instead of `Set-...`. Fixed in the worksheet and KB-001. GLPI does not allow follow-ups on a closed ticket, so the linked KB article carries the correct command. I did not edit the GLPI database directly, because that would bypass its history.
+- **T-002 plan check was wrong.** The plan tests port 3390 with `Test-NetConnection`, but VirtualBox holds that port open even when the VM blocks Remote Desktop. The fault script asks for a real Remote Desktop reply instead.
+- **The VM keeps freezing for a while.** On 2026-12-15 its clock stopped from 12:35 to 14:23, then twice more for 2 to 3 minutes. My first guess was sleep, but the VM has no sleep modes and its event log shows none. The host had as little as 0.5 GB of RAM free and keeps its page file on a hard disk, so low memory is the likely cause, not confirmed. Close other apps before starting the VM.
+- **New snapshot `baseline-v2`.** Every restore made Windows install the same update again. The new snapshot has the update, and the screen never turns off, so a black screen means a real problem.
+- **Script waited forever for a one-line answer.** PowerShell turned a single line plus the end marker into `TrueDONE`, so the script never saw `DONE`. Fixed, with a test that runs real PowerShell.

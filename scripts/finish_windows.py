@@ -87,6 +87,12 @@ def grade(answers: list[str], checks: list[tuple[str, str, str]] = CHECKS) -> bo
     return all_passed
 
 
+def save_output(code: str, output: str) -> str:
+    """PowerShell that runs the code, then saves its output lines and a final DONE to a file."""
+    # @() keeps a single line as a list. Without it, "True" + "DONE" becomes "TrueDONE".
+    return f"$lines = @(& {{\n{code}\n}})\n$lines + 'DONE' | Out-File '{output}' -Encoding ascii\n"
+
+
 class Guest:
     """Controls the VM through VirtualBox Guest Additions, signed in as labadmin."""
 
@@ -127,8 +133,7 @@ class Guest:
         """Run PowerShell in an admin window on the VM's desktop. Returns its output lines."""
         script, output = rf"{GUEST_FOLDER}\lab-setup.ps1", rf"{GUEST_FOLDER}\lab-setup.txt"
         host_script = self.host_folder / "lab-setup.ps1"
-        host_script.write_text(f"$lines = & {{\n{code}\n}}\n"
-                               f"$lines + 'DONE' | Out-File '{output}' -Encoding ascii\n", encoding="utf-8")
+        host_script.write_text(save_output(code, output), encoding="utf-8")
         self.cmd(f"del /q {script} {output} 2>nul")
         try:
             self.copy_in(host_script, script)
