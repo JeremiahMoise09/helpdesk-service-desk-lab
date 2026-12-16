@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** T-002 (Remote Desktop blocked), in progress. Restore `baseline-v2` before every ticket from now on.
+**Next session starts at:** link KB-002 to GLPI ticket 5 (the last T-002 step), then T-003 (Print Spooler). Restore `baseline-v2` before every ticket from now on.
 
 ## Phases
 
@@ -42,7 +42,10 @@
     - [x] KB-001 added to GLPI and linked, ticket closed by Maria (the correction follow-up was skipped: GLPI does not allow follow-ups on closed tickets, so the worksheet and KB carry the right command)
   - [ ] T-002 RDP blocked by firewall
     - [x] Fault script, its unit tests and the ticket worksheet are ready
-    - [ ] Fault tested in the VM
+    - [x] Fault tested in the VM: only Remote Desktop breaks, and undoing it works
+    - [x] Worked as GLPI ticket 5: fixed, tested and closed by Maria, but the SLA was missed (486 minutes, limit 240)
+    - [x] KB-002 written and added to GLPI
+    - [ ] KB-002 linked to ticket 5 and given its full title in GLPI
   - [ ] T-003 Print Spooler stopped
   - [ ] T-004 Disabled account
   - [ ] T-005 High CPU
@@ -90,3 +93,5 @@
 - **The VM keeps freezing for a while.** On 2026-12-15 its clock stopped from 12:35 to 14:23, then twice more for 2 to 3 minutes. My first guess was sleep, but the VM has no sleep modes and its event log shows none. The host had as little as 0.5 GB of RAM free and keeps its page file on a hard disk, so low memory is the likely cause, not confirmed. Close other apps before starting the VM.
 - **New snapshot `baseline-v2`.** Every restore made Windows install the same update again. The new snapshot has the update, and the screen never turns off, so a black screen means a real problem.
 - **Script waited forever for a one-line answer.** PowerShell turned a single line plus the end marker into `TrueDONE`, so the script never saw `DONE`. Fixed, with a test that runs real PowerShell.
+- **T-002: a new error after the fix was a different problem.** The first Remote Desktop session dropped after about 30 seconds. The VM's log showed the Remote Desktop display driver (`RdpIdd.dll`) had crashed, so the firewall fix was fine. A second try with a smaller window stayed up. The cause of the crash is unknown.
+- **Before Phase 6, decide what to do with practice tickets 1, 2 and 4 in GLPI.** 1 and 2 are setup tests, and 4 is a duplicate in the trash. They could skew the metrics.
