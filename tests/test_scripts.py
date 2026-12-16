@@ -243,6 +243,21 @@ class InjectFaultTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("Enable-NetFirewallRule", steps[2])
 
+    spooler_healthy = ["Running", "Automatic", "True", "True"]
+
+    def test_print_spooler_fault_is_left_in_place(self):
+        code, steps = self.run_script(ticket="T-003",
+                                      replies=[self.spooler_healthy, ["Stopped", "Disabled", "False", "True"]])
+        self.assertEqual((code, len(steps)), (0, 2))
+        self.assertIn("Stop-Service Spooler", steps[1])
+
+    def test_undoes_the_fault_if_the_spooler_is_not_disabled(self):
+        code, steps = self.run_script(ticket="T-003",
+                                      replies=[self.spooler_healthy, ["Stopped", "Automatic", "False", "True"],
+                                               self.spooler_healthy])
+        self.assertEqual(code, 1)
+        self.assertIn("Start-Service Spooler", steps[2])
+
 
 if __name__ == "__main__":
     unittest.main()

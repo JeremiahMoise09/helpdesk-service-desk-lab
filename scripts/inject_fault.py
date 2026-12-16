@@ -42,6 +42,9 @@ DNS_LOOKUP = "[bool](Resolve-DnsName example.com -Type A -DnsOnly -ErrorAction S
 WEBSITE = "curl.exe -s -o NUL -m 20 https://example.com; $LASTEXITCODE -eq 0"
 RDP_RULES_ON = "@(Get-NetFirewallRule -DisplayGroup 'Remote Desktop' | Where-Object Enabled -eq 'True').Count -gt 0"
 RDP_SERVICE = "(Get-Service TermService).Status"
+SPOOLER = "(Get-Service Spooler).Status"
+SPOOLER_STARTUP = "(Get-Service Spooler).StartType"
+PRINTERS_LISTED = "[bool](Get-Printer -ErrorAction SilentlyContinue)"
 BAD_LIST = ",".join(f"'{address}'" for address in BAD_DNS)
 
 FAULTS = {
@@ -68,6 +71,19 @@ FAULTS = {
                 ("Remote Desktop service still runs", RDP_SERVICE, "Running"),
                 ("Websites still load", WEBSITE, "True")],
         breaks_rdp=True,
+    ),
+    "T-003": Fault(
+        # Disabled as well as stopped, so restarting the PC doesn't fix it
+        break_code="Set-Service Spooler -StartupType Disabled\nStop-Service Spooler -Force",
+        undo_code="Set-Service Spooler -StartupType Automatic\nStart-Service Spooler\nStart-Sleep 3",
+        healthy=[("Print Spooler is running", SPOOLER, "Running"),
+                 ("Print Spooler starts with Windows", SPOOLER_STARTUP, "Automatic"),
+                 ("Windows can list its printers", PRINTERS_LISTED, "True"),
+                 ("Websites load", WEBSITE, "True")],
+        broken=[("Print Spooler is stopped", SPOOLER, "Stopped"),
+                ("Print Spooler is disabled", SPOOLER_STARTUP, "Disabled"),
+                ("Windows can't list its printers", PRINTERS_LISTED, "False"),
+                ("Websites still load", WEBSITE, "True")],
     ),
 }
 

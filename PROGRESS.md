@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** T-003 (Print Spooler). Restore `baseline-v2` before every ticket from now on.
+**Next session starts at:** T-003 (Print Spooler). `baseline-v2` is already restored and the VM is saved at that point. Start the VM, sign in as `labadmin` in its own window, run `uv run scripts/inject_fault.py T-003 --test`, then run it again without `--test`. Only then open the GLPI ticket. Restore `baseline-v2` before every ticket.
 
 ## Phases
 
@@ -47,6 +47,8 @@
     - [x] KB-002 written and added to GLPI
     - [x] KB-002 linked to ticket 5 and given its full title in GLPI
   - [ ] T-003 Print Spooler stopped
+    - [x] Fault script, its unit tests and the ticket worksheet are ready
+    - [ ] Fault tested in the VM
   - [ ] T-004 Disabled account
   - [ ] T-005 High CPU
   - [ ] T-006 Software request (7-Zip)
