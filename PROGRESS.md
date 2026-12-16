@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** link KB-002 to GLPI ticket 5 (the last T-002 step), then T-003 (Print Spooler). Restore `baseline-v2` before every ticket from now on.
+**Next session starts at:** T-003 (Print Spooler). Restore `baseline-v2` before every ticket from now on.
 
 ## Phases
 
@@ -40,12 +40,12 @@
     - [x] Fault tested in the VM: only DNS breaks, and undoing it works
     - [x] Worked as GLPI ticket 3: solved in 136 minutes (SLA met), write-up and KB-001 drafted
     - [x] KB-001 added to GLPI and linked, ticket closed by Maria (the correction follow-up was skipped: GLPI does not allow follow-ups on closed tickets, so the worksheet and KB carry the right command)
-  - [ ] T-002 RDP blocked by firewall
+  - [x] T-002 RDP blocked by firewall
     - [x] Fault script, its unit tests and the ticket worksheet are ready
     - [x] Fault tested in the VM: only Remote Desktop breaks, and undoing it works
     - [x] Worked as GLPI ticket 5: fixed, tested and closed by Maria, but the SLA was missed (486 minutes, limit 240)
     - [x] KB-002 written and added to GLPI
-    - [ ] KB-002 linked to ticket 5 and given its full title in GLPI
+    - [x] KB-002 linked to ticket 5 and given its full title in GLPI
   - [ ] T-003 Print Spooler stopped
   - [ ] T-004 Disabled account
   - [ ] T-005 High CPU
