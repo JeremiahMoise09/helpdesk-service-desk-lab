@@ -2,7 +2,7 @@
 
 > **Status: in progress.** See [PROGRESS.md](PROGRESS.md) for what is done so far.
 
-A home lab that simulates Level 1 IT support. The setting is the IT desk of Coralis Health, a fictional clinic group. The goal is to run a real ticketing system, break a Windows 11 "user PC" on purpose, and work each problem like a help desk ticket.
+This is a home lab where I practice Level 1 IT support. I made up a clinic group called Coralis Health and I work its IT desk. I run a real ticketing system, break a Windows 11 "user PC" on purpose, and then work each problem like a help desk ticket.
 
 > **Scope note:** this is a home lab with self-generated tickets, not production support experience.
 
