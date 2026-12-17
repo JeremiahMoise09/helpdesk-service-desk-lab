@@ -9,6 +9,7 @@ Before every ticket, restore the `baseline-v2` snapshot (T-001 used the older `b
 | T-001 | `uv run scripts/inject_fault.py T-001` | Sets the DNS servers to `192.0.2.53` and `2001:db8::53`. Both addresses are reserved for documentation, so nothing ever answers. |
 | T-002 | `uv run scripts/inject_fault.py T-002` | Turns off the Windows Firewall rules that let Remote Desktop in. Remote Desktop itself stays on. The script then tries to connect from the host PC, to prove it is really blocked. |
 | T-003 | `uv run scripts/inject_fault.py T-003` | Stops the Print Spooler service and disables it, so restarting the PC doesn't fix it. |
+| T-004 | `uv run scripts/inject_fault.py T-004` | Disables Maria's account (`labuser`). Her password doesn't change, and the account isn't locked. |
 
 Add `--test` to break, check and undo the fault, or `--undo` to only undo it.
 

@@ -34,6 +34,7 @@ SETUP_LEFTOVERS = [r"C:\Windows\Panther\unattend.xml",
 KEYS_WIN_R = "e0 5b 13 93 e0 db"
 KEYS_CTRL_SHIFT_ENTER = "1d 2a 1c 9c aa 9d"  # in the Run box: run as administrator
 KEYS_ALT_Y = "38 15 95 b8"                   # "Yes" on the UAC prompt
+KEYS_ESC = "01 81"
 
 
 def powershell_list(items: list[str]) -> str:
@@ -129,21 +130,36 @@ class Guest:
         vbox("controlvm", self.vm, "keyboardputscancode", *scan_codes.split())
         time.sleep(wait)
 
+    def start_as_admin(self, script: str, started: str, tries: int = 3) -> None:
+        """Type the command into the Run box, and check that it really started.
+
+        When the VM is slow, the Run box opens late and loses the first letters, so try again.
+        """
+        for attempt in range(tries):
+            self.press(KEYS_WIN_R, 3 + 4 * attempt)  # give a slow VM longer each time
+            vbox("controlvm", self.vm, "keyboardputstring",
+                 f"powershell -NoProfile -ExecutionPolicy Bypass -File {script}")
+            time.sleep(2 + 2 * attempt)
+            self.press(KEYS_CTRL_SHIFT_ENTER, 8)
+            self.press(KEYS_ALT_Y, 5)
+            for _ in range(10):
+                if "STARTED" in self.cmd(f"type {started} 2>nul")[1]:
+                    return
+                time.sleep(3)
+            self.press(KEYS_ESC, 2)  # close an error box or a Run box that is still open
+        raise RuntimeError("The admin window did not open. Is labadmin signed in to the VM's own window?")
+
     def run_as_admin(self, code: str, timeout: int = 180) -> list[str]:
         """Run PowerShell in an admin window on the VM's desktop. Returns its output lines."""
         script, output = rf"{GUEST_FOLDER}\lab-setup.ps1", rf"{GUEST_FOLDER}\lab-setup.txt"
+        started = rf"{GUEST_FOLDER}\lab-started.txt"
         host_script = self.host_folder / "lab-setup.ps1"
-        host_script.write_text(save_output(code, output), encoding="utf-8")
-        self.cmd(f"del /q {script} {output} 2>nul")
+        host_script.write_text(f"'STARTED' | Out-File '{started}' -Encoding ascii\n" + save_output(code, output),
+                               encoding="utf-8")
+        self.cmd(f"del /q {script} {output} {started} 2>nul")
         try:
             self.copy_in(host_script, script)
-            self.press(KEYS_WIN_R, 3)
-            vbox("controlvm", self.vm, "keyboardputstring",
-                 f"powershell -NoProfile -ExecutionPolicy Bypass -File {script}")
-            time.sleep(2)
-            self.press(KEYS_CTRL_SHIFT_ENTER, 8)
-            self.press(KEYS_ALT_Y, 5)
-
+            self.start_as_admin(script, started)
             deadline = time.monotonic() + timeout
             while True:
                 lines = [line.strip() for line in self.cmd(f"type {output}")[1].splitlines()]
@@ -153,7 +169,7 @@ class Guest:
                     raise RuntimeError("The admin window did not finish. Is labadmin signed in to the VM?")
                 time.sleep(5)
         finally:
-            self.cmd(f"del /q {script} {output} 2>nul")  # the script contains labuser's password
+            self.cmd(f"del /q {script} {output} {started} 2>nul")  # the script contains labuser's password
 
     def shut_down(self, timeout: int = 600) -> None:
         self.cmd("shutdown /s /t 5")

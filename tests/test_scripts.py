@@ -187,6 +187,27 @@ class FinishWindowsTests(TempFolderTest):
                 self.assertEqual(output.read_text(encoding="ascii").splitlines(), expected)
 
 
+class StartAsAdminTests(TempFolderTest):
+    """A slow VM can lose the first letters typed into the Run box."""
+
+    def start(self, replies: list[str]) -> list:
+        guest = finish_windows.Guest("vm", self.folder, "made-up")
+        guest.cmd = mock.Mock(side_effect=[(0, reply) for reply in replies])
+        with mock.patch.object(finish_windows, "vbox") as vbox, mock.patch.object(finish_windows.time, "sleep"):
+            guest.start_as_admin("script.ps1", "started.txt")
+        return [call for call in vbox.call_args_list if "keyboardputstring" in call.args]
+
+    def test_types_once_when_it_starts(self):
+        self.assertEqual(len(self.start(["STARTED"])), 1)
+
+    def test_types_again_when_the_first_try_is_lost(self):
+        self.assertEqual(len(self.start([""] * 10 + ["STARTED"])), 2)
+
+    def test_gives_up_after_three_tries(self):
+        with self.assertRaisesRegex(RuntimeError, "did not open"):
+            self.start([""] * 30)
+
+
 class InjectFaultTests(unittest.TestCase):
     """Uses a pretend VM that replies with the answers we give it."""
 
@@ -257,6 +278,19 @@ class InjectFaultTests(unittest.TestCase):
                                                self.spooler_healthy])
         self.assertEqual(code, 1)
         self.assertIn("Start-Service Spooler", steps[2])
+
+    account_healthy = ["True", "False", "True"]
+
+    def test_disabled_account_fault_is_left_in_place(self):
+        code, steps = self.run_script(ticket="T-004", replies=[self.account_healthy, ["False", "False", "True"]])
+        self.assertEqual((code, len(steps)), (0, 2))
+        self.assertIn("Disable-LocalUser labuser", steps[1])
+
+    def test_undoes_the_fault_if_the_admin_account_is_off_too(self):
+        code, steps = self.run_script(ticket="T-004", replies=[self.account_healthy, ["False", "False", "False"],
+                                                               self.account_healthy])
+        self.assertEqual(code, 1)
+        self.assertIn("Enable-LocalUser labuser", steps[2])
 
 
 if __name__ == "__main__":

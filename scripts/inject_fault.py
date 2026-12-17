@@ -45,6 +45,9 @@ RDP_SERVICE = "(Get-Service TermService).Status"
 SPOOLER = "(Get-Service Spooler).Status"
 SPOOLER_STARTUP = "(Get-Service Spooler).StartType"
 PRINTERS_LISTED = "[bool](Get-Printer -ErrorAction SilentlyContinue)"
+USER_ENABLED = "(Get-LocalUser labuser).Enabled"
+USER_LOCKED = "(Get-CimInstance Win32_UserAccount -Filter \"Name='labuser' AND LocalAccount=True\").Lockout"
+ADMIN_ENABLED = "(Get-LocalUser labadmin).Enabled"
 BAD_LIST = ",".join(f"'{address}'" for address in BAD_DNS)
 
 FAULTS = {
@@ -84,6 +87,16 @@ FAULTS = {
                 ("Print Spooler is disabled", SPOOLER_STARTUP, "Disabled"),
                 ("Windows can't list its printers", PRINTERS_LISTED, "False"),
                 ("Websites still load", WEBSITE, "True")],
+    ),
+    "T-004": Fault(
+        break_code="Disable-LocalUser labuser",
+        undo_code="Enable-LocalUser labuser",
+        healthy=[("Maria's account is enabled", USER_ENABLED, "True"),
+                 ("Maria's account is not locked", USER_LOCKED, "False"),
+                 ("The admin account is enabled", ADMIN_ENABLED, "True")],
+        broken=[("Maria's account is disabled", USER_ENABLED, "False"),
+                ("Maria's account is still not locked", USER_LOCKED, "False"),
+                ("The admin account still works", ADMIN_ENABLED, "True")],
     ),
 }
 

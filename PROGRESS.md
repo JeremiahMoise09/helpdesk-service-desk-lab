@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** T-004 (disabled account). Restore `baseline-v2` before every ticket, and shut the VM down fully instead of saving its state.
+**Next session starts at:** T-004 (disabled account), in progress. The fault is active in the VM. Restore `baseline-v2` before every ticket, and shut the VM down fully instead of saving its state.
 
 ## Phases
 
@@ -53,6 +53,8 @@
     - [x] KB-003 written, added to GLPI and linked
     - [x] Solution approved by Maria at 23:19, which closed the ticket
   - [ ] T-004 Disabled account
+    - [x] Fault script, its unit tests and the ticket worksheet are ready
+    - [x] Fault tested in the VM: only Maria's account is disabled, her sign-in is refused, and undoing it works
   - [ ] T-005 High CPU
   - [ ] T-006 Software request (7-Zip)
 - [ ] **Phase 6: Ticket metrics script** (screenshot 08)
@@ -102,3 +104,4 @@
 - **Before Phase 6, decide what to do with practice tickets 1, 2 and 4 in GLPI.** 1 and 2 are setup tests, and 4 is a duplicate in the trash. They could skew the metrics.
 - **The VM didn't wake up properly from a saved state.** On 2026-12-16 it stalled and stopped taking commands after being saved mid-run. Restoring `baseline-v2` and booting fresh fixed it.
 - **Solve the ticket as soon as the fix is tested.** T-003 was fixed 43 minutes after it was opened, but it missed the SLA because it stayed open until 23:00.
+- **The fault script lost letters when the VM was slow.** The Run box opened late, so `-ExecutionPolicy` arrived as `ecutionPolicy` and nothing ran. The script now checks that its command started, and types it again if it didn't.
