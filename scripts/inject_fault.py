@@ -49,11 +49,11 @@ USER_ENABLED = "(Get-LocalUser labuser).Enabled"
 USER_LOCKED = "(Get-CimInstance Win32_UserAccount -Filter \"Name='labuser' AND LocalAccount=True\").Lockout"
 ADMIN_ENABLED = "(Get-LocalUser labadmin).Enabled"
 HOG_LOOP = "while($true){ $x = 1 }"  # never stops, so it keeps one CPU core busy
-HOG_COUNT = 2  # the VM has 4 cores, so Windows stays usable
+HOG_COUNT = 1  # 2 froze the whole VM on 2026-12-17 (VirtualBox on Hyper-V), so keep it to 1 of 4 cores
 HOGS = ("@(Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | "
         f"Where-Object CommandLine -like '*{HOG_LOOP}*')")
 HOG_SECONDS = f"({HOGS}.ProcessId | ForEach-Object {{ (Get-Process -Id $_).CPU }} | Measure-Object -Sum).Sum"
-HOGS_ARE_BUSY = f"$before = {HOG_SECONDS}; Start-Sleep 5; ({HOG_SECONDS} - $before) -gt 5"
+HOGS_ARE_BUSY = f"$before = {HOG_SECONDS}; Start-Sleep 5; ({HOG_SECONDS} - $before) -gt 3"
 BAD_LIST = ",".join(f"'{address}'" for address in BAD_DNS)
 
 FAULTS = {

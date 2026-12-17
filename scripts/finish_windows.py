@@ -106,10 +106,13 @@ class Guest:
 
     def cmd(self, command: str) -> tuple[int, str]:
         """Run a command without admin rights. Returns the exit code and output."""
-        result = subprocess.run(
-            [str(VBOXMANAGE), "guestcontrol", self.vm, *self.login, "run", "--exe", r"C:\Windows\System32\cmd.exe",
-             "--timeout", "60000", "--wait-stdout", "--wait-stderr", "--", "/c", command],
-            capture_output=True, text=True, errors="replace")
+        try:
+            result = subprocess.run(
+                [str(VBOXMANAGE), "guestcontrol", self.vm, *self.login, "run", "--exe", r"C:\Windows\System32\cmd.exe",
+                 "--timeout", "60000", "--wait-stdout", "--wait-stderr", "--", "/c", command],
+                capture_output=True, text=True, errors="replace", timeout=120)
+        except subprocess.TimeoutExpired:  # seen on 2026-12-17 while a UAC prompt sat unanswered
+            return 1, "VBoxManage guestcontrol did not answer in 120 seconds"
         return result.returncode, (result.stdout + result.stderr).strip()
 
     def wait_until_ready(self, timeout: int = 300) -> None:
@@ -142,9 +145,11 @@ class Guest:
             time.sleep(2 + 2 * attempt)
             self.press(KEYS_CTRL_SHIFT_ENTER, 8)
             self.press(KEYS_ALT_Y, 5)
-            for _ in range(10):
+            for check in range(10):
                 if "STARTED" in self.cmd(f"type {started} 2>nul")[1]:
                     return
+                if check in (2, 5):
+                    self.press(KEYS_ALT_Y, 2)  # the UAC prompt may have opened after the first "Yes"
                 time.sleep(3)
             self.press(KEYS_ESC, 2)  # close an error box or a Run box that is still open
         raise RuntimeError("The admin window did not open. Is labadmin signed in to the VM's own window?")

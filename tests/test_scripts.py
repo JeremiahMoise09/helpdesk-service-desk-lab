@@ -203,6 +203,20 @@ class StartAsAdminTests(TempFolderTest):
     def test_types_again_when_the_first_try_is_lost(self):
         self.assertEqual(len(self.start([""] * 10 + ["STARTED"])), 2)
 
+    def test_presses_yes_again_when_the_prompt_is_late(self):
+        guest = finish_windows.Guest("vm", self.folder, "made-up")
+        guest.cmd = mock.Mock(side_effect=[(0, "")] * 4 + [(0, "STARTED")])
+        with mock.patch.object(finish_windows, "vbox") as vbox, mock.patch.object(finish_windows.time, "sleep"):
+            guest.start_as_admin("script.ps1", "started.txt")
+        yes_presses = [c for c in vbox.call_args_list if c.args[-4:] == tuple(finish_windows.KEYS_ALT_Y.split())]
+        self.assertEqual(len(yes_presses), 2)
+
+    def test_a_hung_guest_command_times_out(self):
+        guest = finish_windows.Guest("vm", self.folder, "made-up")
+        with mock.patch.object(finish_windows.subprocess, "run",
+                               side_effect=finish_windows.subprocess.TimeoutExpired("VBoxManage", 120)):
+            self.assertEqual(guest.cmd("ver")[0], 1)
+
     def test_gives_up_after_three_tries(self):
         with self.assertRaisesRegex(RuntimeError, "did not open"):
             self.start([""] * 30)
@@ -293,12 +307,12 @@ class InjectFaultTests(unittest.TestCase):
         self.assertIn("Enable-LocalUser labuser", steps[2])
 
     def test_runaway_processes_are_left_running(self):
-        code, steps = self.run_script(ticket="T-005", replies=[["0", "True"], ["2", "True", "True"]])
+        code, steps = self.run_script(ticket="T-005", replies=[["0", "True"], [str(inject_fault.HOG_COUNT), "True", "True"]])
         self.assertEqual((code, len(steps)), (0, 2))
         self.assertIn("Start-Process powershell", steps[1])
 
     def test_stops_the_runaway_processes_if_they_are_not_busy(self):
-        code, steps = self.run_script(ticket="T-005", replies=[["0", "True"], ["2", "False", "True"], ["0", "True"]])
+        code, steps = self.run_script(ticket="T-005", replies=[["0", "True"], [str(inject_fault.HOG_COUNT), "False", "True"], ["0", "True"]])
         self.assertEqual(code, 1)
         self.assertIn("Stop-Process", steps[2])
 
