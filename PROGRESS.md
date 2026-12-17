@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** T-005 (high CPU). `baseline-v2` is already restored and healthy. Start the VM, sign in as `labadmin`, run `uv run scripts/inject_fault.py T-005 --test`, then run it again without `--test`. Only then open the GLPI ticket. A restart clears this fault, so finish T-005 in one sitting. Restore `baseline-v2` before every ticket, and shut the VM down fully instead of saving its state.
+**Next session starts at:** T-006 (7-Zip software request). Restore `baseline-v2` before it.
 
 ## Phases
 
@@ -57,9 +57,12 @@
     - [x] Fault tested in the VM: only Maria's account is disabled, her sign-in is refused, and undoing it works
     - [x] Worked as GLPI ticket 8: solved in 48 minutes (SLA met) and closed by Maria
     - [x] KB-004 written, added to GLPI and linked
-  - [ ] T-005 High CPU
+  - [x] T-005 High CPU
     - [x] Fault script, its unit tests and the ticket worksheet are ready
-    - [ ] Fault tested in the VM
+    - [x] Fault tested in the VM: one stuck PowerShell loop, checks pass, and undoing it works
+    - [x] Worked as GLPI ticket 9: solved in 17 minutes (SLA met) and closed by Maria at 18:26
+    - [x] KB-005 written, added to GLPI and linked
+    - Claude Code ran the diagnosis after Task Manager, the fix and the GLPI updates at Jeremiah's request, and the worksheet says so
   - [ ] T-006 Software request (7-Zip)
 - [ ] **Phase 6: Ticket metrics script** (screenshot 08)
   - [x] `scripts/ticket_metrics.py` written and tested on made-up data
@@ -109,3 +112,7 @@
 - **The VM didn't wake up properly from a saved state.** On 2026-12-16 it stalled and stopped taking commands after being saved mid-run. Restoring `baseline-v2` and booting fresh fixed it.
 - **Solve the ticket as soon as the fix is tested.** T-003 was fixed 43 minutes after it was opened, but it missed the SLA because it stayed open until 23:00.
 - **The fault script lost letters when the VM was slow.** The Run box opened late, so `-ExecutionPolicy` arrived as `ecutionPolicy` and nothing ran. The script now checks that its command started, and types it again if it didn't.
+- **Two stuck loops froze the whole VM (T-005).** On 2026-12-17 the screen and guest commands stopped within seconds. One loop on 4 cores works. VirtualBox runs on top of Hyper-V here, which may be the reason (not confirmed).
+- **The UAC prompt can open after the script presses Yes.** The script then hung for 8 minutes, because guest commands had no time limit on the host side. It now presses Yes again while it waits, and a guest command gives up after 120 seconds.
+- **T-005: the disk looked like the problem.** Task Manager showed the disk at 97%, but it came from Microsoft Defender updating, and it stopped on its own. The CPU loop was the real cause.
+- **Ticket 9 was opened without SLAs.** It was created from the `glpi` account and had no SLA attached. The SLAs were added afterwards, and GLPI calculated the deadlines from the opening time.
