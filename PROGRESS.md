@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** T-006 (7-Zip software request). Restore `baseline-v2` before it.
+**Next session starts at:** Phase 6 (ticket metrics).
 
 ## Phases
 
@@ -34,7 +34,7 @@
   - [x] Connect from this PC as `labuser` with Remote Desktop, screenshot `06-rdp-session.png`
   - [x] Take the `baseline-rdp-ready` snapshot
   - [x] Screenshot: `07-diagnostics-baseline.png`
-- [ ] **Practice: 6 tickets and 6 KB articles**
+- [x] **Practice: 6 tickets and 6 KB articles**
   - [x] T-001 Wrong DNS server
     - [x] Fault script, its unit tests and the ticket worksheet are ready
     - [x] Fault tested in the VM: only DNS breaks, and undoing it works
@@ -63,7 +63,10 @@
     - [x] Worked as GLPI ticket 9: solved in 17 minutes (SLA met) and closed by Maria at 18:26
     - [x] KB-005 written, added to GLPI and linked
     - Claude Code ran the diagnosis after Task Manager, the fix and the GLPI updates at Jeremiah's request, and the worksheet says so
-  - [ ] T-006 Software request (7-Zip)
+  - [x] T-006 Software request (7-Zip)
+    - [x] Worked as GLPI ticket 10: 7-Zip 26.06 installed with winget, tested as `labuser`, solved in 3 minutes (SLA met) and closed
+    - [x] KB-006 written, added to GLPI and linked
+    - Claude Code worked this whole ticket by script at Jeremiah's request, including Maria's part, and the worksheet says so
 - [ ] **Phase 6: Ticket metrics script** (screenshot 08)
   - [x] `scripts/ticket_metrics.py` written and tested on made-up data
   - [ ] Run it on the real GLPI export after the 6 tickets
@@ -116,3 +119,4 @@
 - **The UAC prompt can open after the script presses Yes.** The script then hung for 8 minutes, because guest commands had no time limit on the host side. It now presses Yes again while it waits, and a guest command gives up after 120 seconds.
 - **T-005: the disk looked like the problem.** Task Manager showed the disk at 97%, but it came from Microsoft Defender updating, and it stopped on its own. The CPU loop was the real cause.
 - **Ticket 9 was opened without SLAs.** It was created from the `glpi` account and had no SLA attached. The SLAs were added afterwards, and GLPI calculated the deadlines from the opening time.
+- **Tickets made by script skip GLPI's defaults.** Ticket 10 had no requester or technician until they were added by hand. The VM's clock was 1.5 minutes ahead during T-005 and back in sync by T-006.
