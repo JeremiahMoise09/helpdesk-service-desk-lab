@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** T-004 (disabled account), in progress. The fault is active in the VM. Restore `baseline-v2` before every ticket, and shut the VM down fully instead of saving its state.
+**Next session starts at:** T-004 (disabled account). The fault is already in the VM, so just start the VM and **do not restore the snapshot** this time. Sign in as `labadmin`, then open the GLPI ticket. For later tickets, restore `baseline-v2` first, and shut the VM down fully instead of saving its state.
 
 ## Phases
 
