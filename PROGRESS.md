@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** T-003 (Print Spooler). `baseline-v2` is already restored and the VM is saved at that point. Start the VM, sign in as `labadmin` in its own window, run `uv run scripts/inject_fault.py T-003 --test`, then run it again without `--test`. Only then open the GLPI ticket. Restore `baseline-v2` before every ticket.
+**Next session starts at:** approve ticket 7 as Maria, then T-004 (disabled account). Restore `baseline-v2` before every ticket, and shut the VM down fully instead of saving its state.
 
 ## Phases
 
@@ -48,7 +48,10 @@
     - [x] KB-002 linked to ticket 5 and given its full title in GLPI
   - [ ] T-003 Print Spooler stopped
     - [x] Fault script, its unit tests and the ticket worksheet are ready
-    - [ ] Fault tested in the VM
+    - [x] Fault tested in the VM: only printing breaks, and undoing it works
+    - [x] Worked as GLPI ticket 7: printing fixed at 18:28, but solved in GLPI at 23:00, so the SLA was missed (315 minutes, limit 240)
+    - [x] KB-003 written, added to GLPI and linked
+    - [ ] Solution approved by Maria, which closes the ticket
   - [ ] T-004 Disabled account
   - [ ] T-005 High CPU
   - [ ] T-006 Software request (7-Zip)
@@ -97,3 +100,5 @@
 - **Script waited forever for a one-line answer.** PowerShell turned a single line plus the end marker into `TrueDONE`, so the script never saw `DONE`. Fixed, with a test that runs real PowerShell.
 - **T-002: a new error after the fix was a different problem.** The first Remote Desktop session dropped after about 30 seconds. The VM's log showed the Remote Desktop display driver (`RdpIdd.dll`) had crashed, so the firewall fix was fine. A second try with a smaller window stayed up. The cause of the crash is unknown.
 - **Before Phase 6, decide what to do with practice tickets 1, 2 and 4 in GLPI.** 1 and 2 are setup tests, and 4 is a duplicate in the trash. They could skew the metrics.
+- **The VM didn't wake up properly from a saved state.** On 2026-12-16 it stalled and stopped taking commands after being saved mid-run. Restoring `baseline-v2` and booting fresh fixed it.
+- **Solve the ticket as soon as the fix is tested.** T-003 was fixed 43 minutes after it was opened, but it missed the SLA because it stayed open until 23:00.
