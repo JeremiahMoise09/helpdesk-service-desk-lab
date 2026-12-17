@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** T-005 (high CPU). Restore `baseline-v2` before every ticket, and shut the VM down fully instead of saving its state.
+**Next session starts at:** T-005 (high CPU). `baseline-v2` is already restored and healthy. Start the VM, sign in as `labadmin`, run `uv run scripts/inject_fault.py T-005 --test`, then run it again without `--test`. Only then open the GLPI ticket. A restart clears this fault, so finish T-005 in one sitting. Restore `baseline-v2` before every ticket, and shut the VM down fully instead of saving its state.
 
 ## Phases
 
@@ -58,6 +58,8 @@
     - [x] Worked as GLPI ticket 8: solved in 48 minutes (SLA met) and closed by Maria
     - [x] KB-004 written, added to GLPI and linked
   - [ ] T-005 High CPU
+    - [x] Fault script, its unit tests and the ticket worksheet are ready
+    - [ ] Fault tested in the VM
   - [ ] T-006 Software request (7-Zip)
 - [ ] **Phase 6: Ticket metrics script** (screenshot 08)
   - [x] `scripts/ticket_metrics.py` written and tested on made-up data

@@ -292,6 +292,16 @@ class InjectFaultTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("Enable-LocalUser labuser", steps[2])
 
+    def test_runaway_processes_are_left_running(self):
+        code, steps = self.run_script(ticket="T-005", replies=[["0", "True"], ["2", "True", "True"]])
+        self.assertEqual((code, len(steps)), (0, 2))
+        self.assertIn("Start-Process powershell", steps[1])
+
+    def test_stops_the_runaway_processes_if_they_are_not_busy(self):
+        code, steps = self.run_script(ticket="T-005", replies=[["0", "True"], ["2", "False", "True"], ["0", "True"]])
+        self.assertEqual(code, 1)
+        self.assertIn("Stop-Process", steps[2])
+
 
 if __name__ == "__main__":
     unittest.main()

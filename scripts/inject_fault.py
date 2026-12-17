@@ -48,6 +48,12 @@ PRINTERS_LISTED = "[bool](Get-Printer -ErrorAction SilentlyContinue)"
 USER_ENABLED = "(Get-LocalUser labuser).Enabled"
 USER_LOCKED = "(Get-CimInstance Win32_UserAccount -Filter \"Name='labuser' AND LocalAccount=True\").Lockout"
 ADMIN_ENABLED = "(Get-LocalUser labadmin).Enabled"
+HOG_LOOP = "while($true){ $x = 1 }"  # never stops, so it keeps one CPU core busy
+HOG_COUNT = 2  # the VM has 4 cores, so Windows stays usable
+HOGS = ("@(Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | "
+        f"Where-Object CommandLine -like '*{HOG_LOOP}*')")
+HOG_SECONDS = f"({HOGS}.ProcessId | ForEach-Object {{ (Get-Process -Id $_).CPU }} | Measure-Object -Sum).Sum"
+HOGS_ARE_BUSY = f"$before = {HOG_SECONDS}; Start-Sleep 5; ({HOG_SECONDS} - $before) -gt 5"
 BAD_LIST = ",".join(f"'{address}'" for address in BAD_DNS)
 
 FAULTS = {
@@ -97,6 +103,17 @@ FAULTS = {
         broken=[("Maria's account is disabled", USER_ENABLED, "False"),
                 ("Maria's account is still not locked", USER_LOCKED, "False"),
                 ("The admin account still works", ADMIN_ENABLED, "True")],
+    ),
+    "T-005": Fault(
+        # Restarting the PC also ends these, so don't restart it before the ticket is worked
+        break_code=f"1..{HOG_COUNT} | ForEach-Object {{ Start-Process powershell -WindowStyle Hidden "
+                   f"-ArgumentList '-NoProfile','-Command','{HOG_LOOP}' }}\nStart-Sleep 5",
+        undo_code=f"{HOGS} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force }}\nStart-Sleep 2",
+        healthy=[("No runaway processes", f"{HOGS}.Count", "0"),
+                 ("Websites load", WEBSITE, "True")],
+        broken=[(f"{HOG_COUNT} runaway processes are running", f"{HOGS}.Count", str(HOG_COUNT)),
+                ("They are using a lot of CPU", HOGS_ARE_BUSY, "True"),
+                ("Websites still load", WEBSITE, "True")],
     ),
 }
 
