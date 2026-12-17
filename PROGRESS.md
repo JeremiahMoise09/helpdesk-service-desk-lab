@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** T-004 (disabled account). The fault is already in the VM, so just start the VM and **do not restore the snapshot** this time. Sign in as `labadmin`, then open the GLPI ticket. For later tickets, restore `baseline-v2` first, and shut the VM down fully instead of saving its state.
+**Next session starts at:** T-005 (high CPU). Restore `baseline-v2` before every ticket, and shut the VM down fully instead of saving its state.
 
 ## Phases
 
@@ -52,9 +52,11 @@
     - [x] Worked as GLPI ticket 7: printing fixed at 18:28, but solved in GLPI at 23:00, so the SLA was missed (315 minutes, limit 240)
     - [x] KB-003 written, added to GLPI and linked
     - [x] Solution approved by Maria at 23:19, which closed the ticket
-  - [ ] T-004 Disabled account
+  - [x] T-004 Disabled account
     - [x] Fault script, its unit tests and the ticket worksheet are ready
     - [x] Fault tested in the VM: only Maria's account is disabled, her sign-in is refused, and undoing it works
+    - [x] Worked as GLPI ticket 8: solved in 48 minutes (SLA met) and closed by Maria
+    - [x] KB-004 written, added to GLPI and linked
   - [ ] T-005 High CPU
   - [ ] T-006 Software request (7-Zip)
 - [ ] **Phase 6: Ticket metrics script** (screenshot 08)
