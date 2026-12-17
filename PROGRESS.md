@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** Phase 7 (the PC that reports its own problems). First take screenshot 08 (see Phase 6). For the manual "before" time, use T-001 to T-004 only, because T-005 and T-006 were mostly scripted by Claude Code.
+**Next session starts at:** Phase 7 (the PC that reports its own problems). For the manual "before" time, use T-001 to T-004 only, because T-005 and T-006 were mostly scripted by Claude Code.
 
 ## Phases
 
@@ -67,11 +67,11 @@
     - [x] Worked as GLPI ticket 10: 7-Zip 26.06 installed with winget, tested as `labuser`, solved in 3 minutes (SLA met) and closed
     - [x] KB-006 written, added to GLPI and linked
     - Claude Code worked this whole ticket by script at Jeremiah's request, including Maria's part, and the worksheet says so
-- [ ] **Phase 6: Ticket metrics script** (screenshot 08)
+- [x] **Phase 6: Ticket metrics script** (screenshot 08)
   - [x] `scripts/ticket_metrics.py` written and tested on made-up data
   - [x] `scripts/export_tickets.py` exports tickets 3 and up with GLPI's own CSV export (same file as the web page's Export, 4 unit tests)
   - [x] Run on the real export: 6 tickets, average 167.2 min, median 92 min, max 485 min, SLA met 67% (4 of 6). Saved in `docs/metrics-summary.md`
-  - [ ] Screenshot: `screenshots/08-ticket-metrics-output.png` (Jeremiah: run `uv run scripts/ticket_metrics.py docs/tickets/tickets-export.csv` and screenshot the terminal)
+  - [x] Screenshot: `screenshots/08-ticket-metrics-output.png`
 - [ ] **Phase 7: The PC that reports its own problems** (screenshot 09)
   - [ ] Python monitor in the VM detects faults and opens GLPI tickets by itself
   - [ ] Repeated failed sign-ins become a security ticket marked for SOC escalation
