@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** Phase 6 (ticket metrics).
+**Next session starts at:** Phase 7 (the PC that reports its own problems). First take screenshot 08 (see Phase 6). For the manual "before" time, use T-001 to T-004 only, because T-005 and T-006 were mostly scripted by Claude Code.
 
 ## Phases
 
@@ -69,7 +69,9 @@
     - Claude Code worked this whole ticket by script at Jeremiah's request, including Maria's part, and the worksheet says so
 - [ ] **Phase 6: Ticket metrics script** (screenshot 08)
   - [x] `scripts/ticket_metrics.py` written and tested on made-up data
-  - [ ] Run it on the real GLPI export after the 6 tickets
+  - [x] `scripts/export_tickets.py` exports tickets 3 and up with GLPI's own CSV export (same file as the web page's Export, 4 unit tests)
+  - [x] Run on the real export: 6 tickets, average 167.2 min, median 92 min, max 485 min, SLA met 67% (4 of 6). Saved in `docs/metrics-summary.md`
+  - [ ] Screenshot: `screenshots/08-ticket-metrics-output.png` (Jeremiah: run `uv run scripts/ticket_metrics.py docs/tickets/tickets-export.csv` and screenshot the terminal)
 - [ ] **Phase 7: The PC that reports its own problems** (screenshot 09)
   - [ ] Python monitor in the VM detects faults and opens GLPI tickets by itself
   - [ ] Repeated failed sign-ins become a security ticket marked for SOC escalation
@@ -111,7 +113,7 @@
 - **New snapshot `baseline-v2`.** Every restore made Windows install the same update again. The new snapshot has the update, and the screen never turns off, so a black screen means a real problem.
 - **Script waited forever for a one-line answer.** PowerShell turned a single line plus the end marker into `TrueDONE`, so the script never saw `DONE`. Fixed, with a test that runs real PowerShell.
 - **T-002: a new error after the fix was a different problem.** The first Remote Desktop session dropped after about 30 seconds. The VM's log showed the Remote Desktop display driver (`RdpIdd.dll`) had crashed, so the firewall fix was fine. A second try with a smaller window stayed up. The cause of the crash is unknown.
-- **Before Phase 6, decide what to do with practice tickets 1, 2 and 4 in GLPI.** 1 and 2 are setup tests, and 4 is a duplicate in the trash. They could skew the metrics.
+- **Tickets left out of the metrics.** 1 and 2 were Phase 3 setup tests, and 2, 4 and 6 are in the trash. The export starts at ticket 3 and skips the trash. Nothing was deleted from GLPI.
 - **The VM didn't wake up properly from a saved state.** On 2026-12-16 it stalled and stopped taking commands after being saved mid-run. Restoring `baseline-v2` and booting fresh fixed it.
 - **Solve the ticket as soon as the fix is tested.** T-003 was fixed 43 minutes after it was opened, but it missed the SLA because it stayed open until 23:00.
 - **The fault script lost letters when the VM was slow.** The Run box opened late, so `-ExecutionPolicy` arrived as `ecutionPolicy` and nothing ran. The script now checks that its command started, and types it again if it didn't.

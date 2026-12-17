@@ -14,6 +14,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 import collect_diagnostics as diagnostics
+import export_tickets
 import finish_windows
 import inject_fault
 import install_windows
@@ -315,6 +316,34 @@ class InjectFaultTests(unittest.TestCase):
         code, steps = self.run_script(ticket="T-005", replies=[["0", "True"], [str(inject_fault.HOG_COUNT), "False", "True"], ["0", "True"]])
         self.assertEqual(code, 1)
         self.assertIn("Stop-Process", steps[2])
+
+
+class ExportTicketsTests(unittest.TestCase):
+    """Pretends to be docker, so GLPI doesn't need to run."""
+
+    def export(self, returncode: int = 0, stdout: str = "", stderr: str = "") -> tuple[str, str]:
+        reply = subprocess.CompletedProcess([], returncode, stdout, stderr)
+        with mock.patch.object(export_tickets.subprocess, "run", return_value=reply) as run:
+            text = export_tickets.export()
+        return text, run.call_args.kwargs["input"]
+
+    def test_skips_the_setup_tickets_and_keeps_the_csv(self):
+        text, php = self.export(stdout='"ID";"Title"\n"3";"Websites won\'t load"\n')
+        self.assertIn("'value' => '>2'", php)
+        self.assertIn("2, 1, 14, 7, 3, 12, 15, 17, 16, 18, 82", php)
+        self.assertTrue(text.startswith('"ID"'))
+
+    def test_cookie_warnings_are_ignored(self):
+        text, _ = self.export(stdout="x", stderr="PHP Warning:  session_regenerate_id(): headers already sent")
+        self.assertEqual(text, "x")
+
+    def test_fails_loudly_on_a_real_error(self):
+        with self.assertRaisesRegex(RuntimeError, "export failed"):
+            self.export(returncode=1, stderr="no jeremiah.tech account")
+
+    def test_fails_when_nothing_comes_back(self):
+        with self.assertRaisesRegex(RuntimeError, "export failed"):
+            self.export(stdout="")
 
 
 if __name__ == "__main__":
