@@ -19,6 +19,7 @@ import finish_windows
 import inject_fault
 import install_windows
 import new_lab_env
+import pc_monitor
 import set_up_support
 import ticket_metrics as metrics
 
@@ -344,6 +345,153 @@ class ExportTicketsTests(unittest.TestCase):
     def test_fails_when_nothing_comes_back(self):
         with self.assertRaisesRegex(RuntimeError, "export failed"):
             self.export(stdout="")
+
+
+FAILED_SIGNIN_XML = """<Events>
+<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><EventID>4625</EventID>
+<TimeCreated SystemTime='2026-12-17T23:01:02.1234567Z'/></System><EventData>
+<Data Name='TargetUserName'>labuser</Data><Data Name='LogonType'>3</Data><Data Name='IpAddress'>10.0.2.2</Data>
+</EventData></Event>
+</Events>"""
+
+
+class FakeGlpi:
+    """Pretends to be GLPI. Set reachable = False to pretend the network is down."""
+
+    def __init__(self):
+        self.reachable, self.tickets, self.closed = True, {}, set()
+
+    def __call__(self):
+        return self
+
+    def __enter__(self):
+        if not self.reachable:
+            raise OSError("no route to GLPI")
+        return self
+
+    def __exit__(self, *_):
+        pass
+
+    def open_ticket(self, fields):
+        ticket_id = len(self.tickets) + 100
+        self.tickets[ticket_id] = fields
+        return ticket_id
+
+    def is_open(self, ticket_id):
+        return ticket_id not in self.closed
+
+
+class PcMonitorTests(unittest.TestCase):
+    def setUp(self):
+        self.broken = set()  # which fake problems are happening right now
+        self.glpi, self.lines = FakeGlpi(), []
+        self.monitor = pc_monitor.Monitor([self.fake_check("dns"), self.fake_check("spooler")], self.glpi,
+                                          pc_monitor.State(), self.lines.append, report=lambda: "report",
+                                          pc_name="USER-PC01")
+
+    def fake_check(self, key):
+        def check():
+            if key in self.broken:
+                return pc_monitor.Problem(key, f"{key} is broken", "Network", "KB-001", "details")
+        check.__name__ = f"check_{key}"
+        return check
+
+    def rounds(self, count):
+        for _ in range(count):
+            self.monitor.round()
+
+    def test_a_short_blip_opens_nothing(self):
+        self.broken = {"dns"}
+        self.rounds(1)
+        self.broken = set()
+        self.rounds(3)
+        self.assertEqual(self.glpi.tickets, {})
+
+    def test_twice_in_a_row_opens_one_ticket(self):
+        self.broken = {"dns"}
+        self.rounds(2)
+        self.assertEqual(len(self.glpi.tickets), 1)
+        ticket = self.glpi.tickets[100]
+        self.assertEqual((ticket["itilcategories_id"], ticket["urgency"]), (6, 3))
+        self.assertIn("knowbaseitem.form.php?id=1", ticket["content"])
+        self.assertNotIn("_problem", ticket)
+
+    def test_no_duplicate_while_the_ticket_is_open(self):
+        self.broken = {"dns"}
+        self.rounds(10)
+        self.assertEqual(len(self.glpi.tickets), 1)
+
+    def test_a_new_ticket_after_the_old_one_is_solved(self):
+        self.broken = {"dns"}
+        self.rounds(2)
+        self.glpi.closed.add(100)
+        self.rounds(3)
+        self.assertEqual(len(self.glpi.tickets), 2)
+
+    def test_tickets_wait_while_glpi_is_down_then_go_once(self):
+        self.glpi.reachable = False
+        self.broken = {"dns", "spooler"}
+        self.rounds(5)
+        self.assertEqual((self.glpi.tickets, len(self.monitor.state.queue)), ({}, 2))
+        self.glpi.reachable = True
+        self.rounds(3)
+        self.assertEqual(len(self.glpi.tickets), 2)
+        self.assertEqual(self.monitor.state.queue, [])
+
+    def test_a_broken_check_does_not_stop_the_others(self):
+        def crashes():
+            raise OSError("access denied")
+        self.monitor.checks.insert(0, crashes)
+        self.broken = {"spooler"}
+        self.rounds(2)
+        self.assertEqual(len(self.glpi.tickets), 1)
+        self.assertTrue(any("crashes failed" in line for line in self.lines))
+
+    def test_state_survives_a_restart(self):
+        self.broken = {"dns"}
+        self.rounds(2)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "state.json"
+            self.monitor.state.save(path)
+            self.monitor.state = pc_monitor.State.load(path)
+        self.rounds(3)
+        self.assertEqual(len(self.glpi.tickets), 1)
+
+    def test_reads_failed_signins_from_the_security_log(self):
+        self.assertEqual(pc_monitor.parse_failed_signins(FAILED_SIGNIN_XML),
+                         [{"user": "labuser", "source": "10.0.2.2", "logon_type": "3", "time": "2026-12-17T23:01:02"}])
+        self.assertEqual(pc_monitor.parse_failed_signins("<Events/>"), [])
+
+    def test_five_failed_signins_become_a_soc_ticket(self):
+        tries = pc_monitor.parse_failed_signins(FAILED_SIGNIN_XML) * 5
+        problem = pc_monitor.brute_force(tries)
+        self.assertTrue(problem.soc)
+        self.assertIn("T1110", problem.details)
+        ticket = pc_monitor.build_ticket(problem, "now", "USER-PC01", "http://localhost:8080", "report")
+        self.assertEqual(ticket["urgency"], 5)
+        self.assertTrue(ticket["name"].startswith("[SOC]"))
+        self.assertIn("escalate to the SOC", ticket["content"])
+
+    def test_four_failed_signins_are_not_enough(self):
+        self.assertIsNone(pc_monitor.brute_force(pc_monitor.parse_failed_signins(FAILED_SIGNIN_XML) * 4))
+
+    def test_busiest_process_skips_itself_and_defender(self):
+        before = {1: ("python.exe", 0.0), 2: ("MsMpEng.exe", 0.0), 3: ("powershell.exe", 0.0)}
+        after = {1: ("python.exe", 5.0), 2: ("MsMpEng.exe", 5.0), 3: ("powershell.exe", 4.9)}
+        percent, pid, name = pc_monitor.busiest_process(before, after, 5.0, ignore_pid=1)
+        self.assertEqual((round(percent), pid, name), (98, 3, "powershell.exe"))
+
+    def test_report_text_cannot_inject_html(self):
+        problem = pc_monitor.Problem("cpu", "slow", "Performance", "KB-005", "<script>alert(1)</script>")
+        ticket = pc_monitor.build_ticket(problem, "now", "PC", "http://localhost:8080", "<b>")
+        self.assertNotIn("<script>", ticket["content"])
+        self.assertIn("&lt;script&gt;", ticket["content"])
+
+    def test_reads_settings_and_skips_comments(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "monitor.env"
+            path.write_text("# lab only\nGLPI_APP_TOKEN = made-up\n", encoding="utf-8")
+            self.assertEqual(pc_monitor.load_settings(path), {"GLPI_APP_TOKEN": "made-up"})
 
 
 if __name__ == "__main__":
