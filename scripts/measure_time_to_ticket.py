@@ -122,7 +122,11 @@ def one_run(fault: str, run: int) -> dict:
     return row
 
 
-def write_summary(rows: list[dict]) -> None:
+def write_summary() -> None:
+    """Summarize every run saved in the CSV, including earlier sessions."""
+    with open(RESULTS, encoding="utf-8", newline="") as file:
+        rows = [row | {key: int(row[key]) for key in ("seconds_from_start", "seconds_from_confirmed", "tickets_opened")
+                       if row[key]} for row in csv.DictReader(file)]
     lines = ["# Time to ticket: the PC monitor",
              "",
              f"Measured {datetime.now():%Y-%m-%d} with `scripts/measure_time_to_ticket.py`. Raw runs: `time-to-ticket.csv`.",
@@ -149,6 +153,7 @@ def write_summary(rows: list[dict]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Measure the PC monitor's time to ticket")
     parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--first-run", type=int, default=1, help="to carry on after an interrupted measurement")
     parser.add_argument("--faults", nargs="+", default=FAULTS)
     args = parser.parse_args()
 
@@ -159,7 +164,7 @@ def main() -> int:
     rows = []
     new_file = not RESULTS.exists()
     try:
-        for run in range(1, args.runs + 1):
+        for run in range(args.first_run, args.runs + 1):
             for fault in args.faults:
                 print(f"{fault} run {run}")
                 rows.append(one_run(fault, run))
@@ -173,8 +178,8 @@ def main() -> int:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
     finally:
-        if rows:
-            write_summary(rows)
+        if RESULTS.exists():
+            write_summary()
     print(SUMMARY.read_text(encoding="utf-8"))
     return 0
 

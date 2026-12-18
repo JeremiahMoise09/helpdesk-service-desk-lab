@@ -122,8 +122,10 @@ FAULTS = {
     ),
     "T-005": Fault(
         # Restarting the PC also ends these, so don't restart it before the ticket is worked
-        break_code=f"1..{HOG_COUNT} | ForEach-Object {{ Start-Process powershell -WindowStyle Hidden "
-                   f"-ArgumentList '-NoProfile','-Command','{HOG_LOOP}' }}\nStart-Sleep 5",
+        # Idle priority: Windows serves everything else first, but the loop still uses a whole free core.
+        # At normal priority the VM froze twice on 2026-12-17 (cause not confirmed).
+        break_code=f"1..{HOG_COUNT} | ForEach-Object {{ (Start-Process powershell -WindowStyle Hidden -PassThru "
+                   f"-ArgumentList '-NoProfile','-Command','{HOG_LOOP}').PriorityClass = 'Idle' }}\nStart-Sleep 5",
         undo_code=f"{HOGS} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force }}\nStart-Sleep 2",
         healthy=[("No runaway processes", f"{HOGS}.Count", "0"),
                  ("Websites load", WEBSITE, "True")],

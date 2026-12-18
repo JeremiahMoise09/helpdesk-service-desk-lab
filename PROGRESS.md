@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** Phase 7 (the PC that reports its own problems). For the manual "before" time, use T-001 to T-004 only, because T-005 and T-006 were mostly scripted by Claude Code.
+**Next session starts at:** Phase 7 measurement. Sign in as labadmin, run `uv run scripts/set_up_monitor.py --vm` (the restore removed the monitor), then `uv run scripts/measure_time_to_ticket.py --faults BRUTE-FORCE` for run 1, `--first-run 2 --faults T-001 T-002 T-003 BRUTE-FORCE` for runs 2-3, and T-005 last.
 
 ## Phases
 
@@ -73,9 +73,12 @@
   - [x] Run on the real export: 6 tickets, average 167.2 min, median 92 min, max 485 min, SLA met 67% (4 of 6). Saved in `docs/metrics-summary.md`
   - [x] Screenshot: `screenshots/08-ticket-metrics-output.png`
 - [ ] **Phase 7: The PC that reports its own problems** (screenshot 09)
-  - [ ] Python monitor in the VM detects faults and opens GLPI tickets by itself
-  - [ ] Repeated failed sign-ins become a security ticket marked for SOC escalation
-  - [ ] Measure time-to-ticket, manual vs. automatic
+  - [x] Python monitor in the VM detects faults and opens GLPI tickets by itself (`scripts/pc_monitor.py`, 15 unit tests)
+  - [x] `scripts/set_up_monitor.py`: token-only API from this PC, Self-Service `pc-monitor` account, SLA and assignment rules, installed in the VM as SYSTEM (9 checks pass)
+  - [x] Repeated failed sign-ins become a security ticket marked for SOC escalation (ticket 13: [SOC], priority High, T1110)
+  - [ ] Measure time-to-ticket, manual vs. automatic: 3 of 15 runs done (T-001, T-002, T-003 run 1: one ticket each, 1.2-3 min)
+  - [ ] Screenshot `09-auto-ticket.png` and a 30-second demo recording
+  - [ ] Healthy PC opens no tickets for 30 minutes (not tested yet)
 - [ ] **Phase 8: Publish** (screenshot 10)
 
 ## Decisions
@@ -122,3 +125,5 @@
 - **T-005: the disk looked like the problem.** Task Manager showed the disk at 97%, but it came from Microsoft Defender updating, and it stopped on its own. The CPU loop was the real cause.
 - **Ticket 9 was opened without SLAs.** It was created from the `glpi` account and had no SLA attached. The SLAs were added afterwards, and GLPI calculated the deadlines from the opening time.
 - **Tickets made by script skip GLPI's defaults.** Ticket 10 had no requester or technician until they were added by hand. The VM's clock was 1.5 minutes ahead during T-005 and back in sync by T-006.
+- **The VM froze again during T-005 measurement (2026-12-17 19:47).** One busy loop this time, with the monitor running. The screen clock stopped for over 12 minutes while VirtualBox kept one core busy. It worked twice earlier the same day. Host had 0.8 GB free. Cause not confirmed. The loop now runs at Idle priority, and T-005 is measured last.
+- **Manual time-to-ticket, from the session log:** fault left broken to ticket opened in GLPI: T-001 294 min (included a break, not confirmed), T-002 7 min, T-003 42 min, T-004 18.5 min, T-005 10 min.
