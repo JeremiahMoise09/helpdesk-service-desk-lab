@@ -195,7 +195,10 @@ VM_CHECKS = [
      f"(Get-Content {VM_FOLDER}\\monitor.log | Select-String 'GLPI reachable|not reachable' | Select-Object -Last 1).Line -match 'GLPI reachable'",
      "True"),
     ("No check failed and nothing was reported on the healthy PC",
-     f"@(Select-String -Path {VM_FOLDER}\\monitor.log -Pattern 'check .* failed|confirmed').Count", "0"),
+     # only the lines since the monitor last started; the log keeps older runs
+     f"$log = Get-Content {VM_FOLDER}\\monitor.log; "
+     f"$start = ($log | Select-String 'monitor started' | Select-Object -Last 1).LineNumber; "
+     f"@($log | Select-Object -Skip ($start - 1) | Select-String 'check .* failed|confirmed').Count", "0"),
     ("The tokens are not left in labadmin's folder", f"Test-Path {GUEST_FOLDER}\\monitor.env", "False"),
 ]
 
