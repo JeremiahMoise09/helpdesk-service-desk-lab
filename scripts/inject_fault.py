@@ -55,6 +55,12 @@ HOGS = ("@(Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | "
 HOG_SECONDS = f"({HOGS}.ProcessId | ForEach-Object {{ (Get-Process -Id $_).CPU }} | Measure-Object -Sum).Sum"
 HOGS_ARE_BUSY = f"$before = {HOG_SECONDS}; Start-Sleep 5; ({HOG_SECONDS} - $before) -gt 3"
 BAD_LIST = ",".join(f"'{address}'" for address in BAD_DNS)
+# Guessing passwords for the built-in Administrator, like an attacker would. It is disabled and
+# Windows never locks it out, so no real account gets locked. Each try is Windows event 4625.
+GUESSES = 6
+RECENT_FAILED = ("@(Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; "
+                 "StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue).Count")
+BUILTIN_ADMIN_OFF = "(Get-LocalUser Administrator).Enabled"
 
 FAULTS = {
     "T-001": Fault(
@@ -103,6 +109,16 @@ FAULTS = {
         broken=[("Maria's account is disabled", USER_ENABLED, "False"),
                 ("Maria's account is still not locked", USER_LOCKED, "False"),
                 ("The admin account still works", ADMIN_ENABLED, "True")],
+    ),
+    "BRUTE-FORCE": Fault(
+        break_code=f"1..{GUESSES} | ForEach-Object {{ net use \\\\127.0.0.1\\IPC$ /user:Administrator \"wrong-$_\" 2>&1 | Out-Null }}\n"
+                   "Start-Sleep 3",
+        undo_code="net use * /delete /y 2>&1 | Out-Null",  # the events stay in the log; that's the point
+        healthy=[("The built-in Administrator is disabled", BUILTIN_ADMIN_OFF, "False"),
+                 ("Maria's account is not locked", USER_LOCKED, "False")],
+        broken=[(f"At least {GUESSES} failed sign-ins in the last 2 minutes", f"{RECENT_FAILED} -ge {GUESSES}", "True"),
+                ("The built-in Administrator is still disabled", BUILTIN_ADMIN_OFF, "False"),
+                ("Maria's account is still not locked", USER_LOCKED, "False")],
     ),
     "T-005": Fault(
         # Restarting the PC also ends these, so don't restart it before the ticket is worked

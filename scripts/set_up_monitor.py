@@ -168,12 +168,14 @@ def check_api(settings: dict[str, str]) -> None:
 
 INSTALL = rf"""
 New-Item -ItemType Directory -Force {VM_FOLDER} | Out-Null
-icacls {VM_FOLDER} /inheritance:r /grant:r 'SYSTEM:(OI)(CI)F' 'Administrators:(OI)(CI)F' | Out-Null
 Stop-ScheduledTask '{TASK}' -ErrorAction SilentlyContinue
 foreach ($file in 'pc_monitor.py', 'collect_diagnostics.py', 'monitor.env') {{
     Move-Item {GUEST_FOLDER}\$file {VM_FOLDER}\$file -Force
 }}
-icacls {VM_FOLDER} /reset /T /Q | Out-Null
+# Lock the folder to SYSTEM and Administrators, then make the files take the folder's permissions
+# (moved files keep the permissions of labadmin's folder otherwise)
+icacls {VM_FOLDER} /inheritance:r /grant:r 'SYSTEM:(OI)(CI)F' 'Administrators:(OI)(CI)F' | Out-Null
+icacls {VM_FOLDER}\* /reset /T /Q | Out-Null
 $action = New-ScheduledTaskAction -Execute '{PYTHON}' -Argument '{VM_FOLDER}\pc_monitor.py' -WorkingDirectory {VM_FOLDER}
 $trigger = New-ScheduledTaskTrigger -AtStartup
 $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew
@@ -184,14 +186,16 @@ Start-Sleep 20
 
 VM_CHECKS = [
     ("The monitor's files are in place", f"@(Get-ChildItem {VM_FOLDER} -Filter *.py).Count", "2"),
-    ("Only SYSTEM and Administrators can open the folder",
-     f"((Get-Acl {VM_FOLDER}).Access.IdentityReference.Value | Sort-Object -Unique) -join ','",
+    ("Only SYSTEM and Administrators can open the folder and the tokens",
+     f"((Get-Acl {VM_FOLDER}, {VM_FOLDER}\\monitor.env).Access.IdentityReference.Value | Sort-Object -Unique) -join ','",
      r"BUILTIN\Administrators,NT AUTHORITY\SYSTEM"),
     ("The scheduled task runs as SYSTEM", f"(Get-ScheduledTask '{TASK}').Principal.UserId", "SYSTEM"),
     ("The monitor is running", f"(Get-ScheduledTask '{TASK}').State", "Running"),
     ("It reached GLPI without errors",
-     f"[bool](Select-String -Path {VM_FOLDER}\\monitor.log -Pattern 'monitor started' -Quiet) -and "
-     f"-not (Select-String -Path {VM_FOLDER}\\monitor.log -Pattern 'not reachable|failed' -Quiet)", "True"),
+     f"(Get-Content {VM_FOLDER}\\monitor.log | Select-String 'GLPI reachable|not reachable' | Select-Object -Last 1).Line -match 'GLPI reachable'",
+     "True"),
+    ("No check failed and nothing was reported on the healthy PC",
+     f"@(Select-String -Path {VM_FOLDER}\\monitor.log -Pattern 'check .* failed|confirmed').Count", "0"),
     ("The tokens are not left in labadmin's folder", f"Test-Path {GUEST_FOLDER}\\monitor.env", "False"),
 ]
 

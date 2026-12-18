@@ -59,6 +59,7 @@ class Problem:
     kb: str
     details: str
     soc: bool = False
+    newest: str = ""  # time of the newest event behind it, for problems made of events
 
 
 @dataclass
@@ -68,6 +69,7 @@ class State:
     first_seen: dict = field(default_factory=dict)  # key -> when it was first seen
     open_tickets: dict = field(default_factory=dict)  # key -> GLPI ticket ID
     queue: list = field(default_factory=list)  # tickets waiting for GLPI
+    reported_until: dict = field(default_factory=dict)  # key -> newest event already in a ticket
 
     @classmethod
     def load(cls, path: Path) -> "State":
@@ -84,7 +86,7 @@ class State:
 
 # --- Checks. Each returns a Problem, or None when that part of the PC is healthy ---
 
-def check_dns() -> Problem | None:
+def check_dns(state: State | None = None) -> Problem | None:
     gateway = diag.parse_gateway(diag.run("route", "print", "-4", "0.0.0.0"))
     if not gateway or not diag.ping(gateway):
         return None  # the whole network is down, which is a different problem
@@ -98,7 +100,7 @@ def check_dns() -> Problem | None:
                    f"DNS servers set on this PC: {servers or 'none'}")
 
 
-def check_spooler() -> Problem | None:
+def check_spooler(state: State | None = None) -> Problem | None:
     state = re.search(r"STATE\s+:\s+\d+\s+(\w+)", diag.run("sc", "query", "Spooler"))
     if state and state.group(1) == "RUNNING":
         return None
@@ -123,7 +125,7 @@ def remote_desktop_faults() -> list[str]:
     return faults
 
 
-def check_remote_desktop() -> Problem | None:
+def check_remote_desktop(state: State | None = None) -> Problem | None:
     faults = remote_desktop_faults()
     if not faults:
         return None
@@ -138,7 +140,7 @@ def busiest_process(before: dict, after: dict, seconds: float, ignore_pid: int) 
     return max(usage, default=None)
 
 
-def check_cpu() -> Problem | None:
+def check_cpu(state: State | None = None) -> Problem | None:
     before, started = diag.cpu_seconds(), time.perf_counter()
     time.sleep(CPU_SAMPLE)
     after = diag.cpu_seconds()
@@ -166,9 +168,10 @@ def parse_failed_signins(events_xml: str) -> list[dict]:
     return signins
 
 
-def brute_force(signins: list[dict]) -> Problem | None:
+def brute_force(signins: list[dict], since: str = "") -> Problem | None:
+    """Count failed sign-ins per account, leaving out the ones already reported."""
     counts: dict[str, list[dict]] = {}
-    for signin in signins:
+    for signin in (s for s in signins if s["time"] > since):
         counts.setdefault(signin["user"].lower(), []).append(signin)
     user, tries = max(counts.items(), key=lambda item: len(item[1]), default=(None, []))
     if len(tries) < FAILED_SIGNINS:
@@ -183,15 +186,16 @@ def brute_force(signins: list[dict]) -> Problem | None:
              "", "Time (UTC)           Source          Logon type"]
     lines += [f"{t['time']:20} {t['source']:15} {t['logon_type']}" for t in tries[:10]]
     return Problem("brute-force", f"[SOC] Possible brute force: {len(tries)} failed sign-ins for {tries[0]['user']}",
-                   "Account/Access", "KB-004", "\n".join(lines), soc=True)
+                   "Account/Access", "KB-004", "\n".join(lines), soc=True,
+                   newest=max(t["time"] for t in tries))
 
 
-def check_failed_signins() -> Problem | None:
+def check_failed_signins(state: State | None = None) -> Problem | None:
     query = (f"*[System[(EventID=4625) and TimeCreated[timediff(@SystemTime) <= {FAILED_WINDOW * 60000}]]]")
     output = diag.run("wevtutil", "qe", "Security", f"/q:{query}", "/f:xml", "/e:Events")
     if "<Events" not in output:
         raise RuntimeError(f"Can't read the Security log (run as SYSTEM or admin): {output.strip()[:200]}")
-    return brute_force(parse_failed_signins(output))
+    return brute_force(parse_failed_signins(output), (state.reported_until if state else {}).get("brute-force", ""))
 
 
 CHECKS = [check_dns, check_spooler, check_remote_desktop, check_cpu, check_failed_signins]
@@ -250,14 +254,21 @@ def load_settings(path: Path) -> dict[str, str]:
 
 # --- Putting it together ---
 
+# netsh hung for 60 seconds as SYSTEM on 2026-12-17 and held up a ticket. ipconfig /all shows the same adapters.
+REPORT_SKIP = {"Network adapters"}
+
+
 def diagnostics_report() -> str:
-    parts = []
+    parts, started = [], time.monotonic()
     for title, collect in diag.SECTIONS.items():
+        if title in REPORT_SKIP:
+            continue
         try:
             text = collect()
         except Exception as error:  # one broken section must not stop the ticket
             text = f"ERROR: {type(error).__name__}: {error}"
         parts.append(f"===== {title} =====\n{text.strip()}")
+    parts.append(f"(Report took {time.monotonic() - started:.0f} seconds)")
     return "\n\n".join(parts)
 
 
@@ -286,7 +297,7 @@ class Monitor:
         problems = []
         for check in self.checks:
             try:
-                problem = check()
+                problem = check(self.state)
             except Exception as error:  # a broken check is logged, and the others still run
                 self.log(f"check {check.__name__} failed: {type(error).__name__}: {error}")
                 continue
@@ -316,6 +327,8 @@ class Monitor:
             ticket = build_ticket(problem, self.state.first_seen[problem.key], self.pc_name, self.glpi_web,
                                   self.report())
             self.state.queue.append(ticket)
+            if problem.newest:
+                self.state.reported_until[problem.key] = problem.newest
             self.log(f"confirmed {problem.key}: {problem.title}")
         self.talk_to_glpi()
 
@@ -360,6 +373,11 @@ def main() -> int:
                                            settings["GLPI_USER_TOKEN"]),
                       state, log, glpi_web=settings.get("GLPI_WEB_URL", "http://localhost:8080"))
     log("monitor started")
+    try:  # prove the tokens and the network work now, not when the first problem happens
+        with monitor.glpi_factory() as glpi:
+            log(f"GLPI reachable, signed in as user {glpi.user_id}")
+    except (OSError, ValueError, KeyError) as error:
+        log(f"GLPI not reachable at start: {type(error).__name__}: {error}")
     while True:
         started = time.monotonic()
         monitor.round()

@@ -390,7 +390,7 @@ class PcMonitorTests(unittest.TestCase):
                                           pc_name="USER-PC01")
 
     def fake_check(self, key):
-        def check():
+        def check(state=None):
             if key in self.broken:
                 return pc_monitor.Problem(key, f"{key} is broken", "Network", "KB-001", "details")
         check.__name__ = f"check_{key}"
@@ -439,7 +439,7 @@ class PcMonitorTests(unittest.TestCase):
         self.assertEqual(self.monitor.state.queue, [])
 
     def test_a_broken_check_does_not_stop_the_others(self):
-        def crashes():
+        def crashes(state=None):
             raise OSError("access denied")
         self.monitor.checks.insert(0, crashes)
         self.broken = {"spooler"}
@@ -471,6 +471,19 @@ class PcMonitorTests(unittest.TestCase):
         self.assertEqual(ticket["urgency"], 5)
         self.assertTrue(ticket["name"].startswith("[SOC]"))
         self.assertIn("escalate to the SOC", ticket["content"])
+
+    def test_failed_signins_already_reported_are_not_counted_again(self):
+        tries = pc_monitor.parse_failed_signins(FAILED_SIGNIN_XML) * 5
+        newest = pc_monitor.brute_force(tries).newest
+        self.assertIsNone(pc_monitor.brute_force(tries, since=newest))
+        later = [dict(t, time="2026-12-17T23:30:00") for t in tries]
+        self.assertIsNotNone(pc_monitor.brute_force(tries + later, since=newest))
+
+    def test_the_monitor_remembers_which_signins_it_reported(self):
+        problem = pc_monitor.brute_force(pc_monitor.parse_failed_signins(FAILED_SIGNIN_XML) * 5)
+        self.monitor.checks = [lambda state=None: problem]
+        self.rounds(2)
+        self.assertEqual(self.monitor.state.reported_until, {"brute-force": "2026-12-17T23:01:02"})
 
     def test_four_failed_signins_are_not_enough(self):
         self.assertIsNone(pc_monitor.brute_force(pc_monitor.parse_failed_signins(FAILED_SIGNIN_XML) * 4))
