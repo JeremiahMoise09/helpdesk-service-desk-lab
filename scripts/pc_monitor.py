@@ -217,6 +217,7 @@ class Glpi:
         self.headers["Authorization"] = f"user_token {self.user_token}"
         self.headers["Session-Token"] = self.call("GET", "initSession")["session_token"]
         del self.headers["Authorization"]
+        self.user_id = self.call("GET", "getFullSession")["session"]["glpiID"]
         return self
 
     def __exit__(self, *_):
@@ -226,7 +227,8 @@ class Glpi:
             pass
 
     def open_ticket(self, ticket: dict) -> int:
-        return self.call("POST", "Ticket", ticket)["id"]
+        # The API doesn't add the account as the requester by itself, and the ticket rules need it
+        return self.call("POST", "Ticket", ticket | {"_users_id_requester": self.user_id})["id"]
 
     def is_open(self, ticket_id: int) -> bool:
         try:
