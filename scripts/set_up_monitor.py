@@ -181,7 +181,12 @@ $trigger = New-ScheduledTaskTrigger -AtStartup
 $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew
 Register-ScheduledTask '{TASK}' -Action $action -Trigger $trigger -Settings $settings -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
 Start-ScheduledTask '{TASK}'
-Start-Sleep 20
+# Python took 3 minutes to start on a busy VM on 2026-12-17, so wait for the monitor's first GLPI line
+$log = '{VM_FOLDER}\monitor.log'; $lines = @(Get-Content $log -ErrorAction SilentlyContinue).Count
+for ($i = 0; $i -lt 48; $i++) {{
+    Start-Sleep 5
+    if (@(Get-Content $log -ErrorAction SilentlyContinue | Select-Object -Skip $lines | Select-String 'reachable').Count) {{ break }}
+}}
 """
 
 VM_CHECKS = [
