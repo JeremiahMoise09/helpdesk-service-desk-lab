@@ -123,13 +123,11 @@ GLPI's first login is `glpi` / `glpi`. Change it right away. Passwords and API t
 
 ## What I learned
 
-> Draft. I will rewrite this in my own words.
-
-- Troubleshooting in layers saves time. If ping by IP works but names don't resolve, it's DNS, not "the internet."
-- The SLA clock only stops when the ticket is solved in the system, so fixing a problem isn't enough. I missed 2 SLAs that way.
-- Writing the KB article right after the ticket is much easier than later, and the next person can follow it.
-- A failed sign-in burst looks like a normal "can't log in" call. Counting event 4625 per account turns it into a security ticket.
-- Automation needs limits: one ticket per problem, two checks in a row before reporting, and a least-privilege API account.
+- Troubleshoot in layers. When ping by IP worked but names didn't resolve, I knew it was DNS and not "the internet," so I didn't waste time on the adapter or the router.
+- Fixing the problem isn't the same as solving the ticket. The SLA clock only stops when the ticket is solved in GLPI, and I missed 2 SLAs because I left fixed tickets open for hours.
+- I write the KB article right after the ticket while the steps are fresh. That way the next person can follow the fix without asking me.
+- A bunch of failed sign-ins can look like a normal "I can't log in" call. When I counted event 4625 per account, it turned into a security ticket for the SOC instead.
+- Automation needs limits. My monitor waits for 2 failed checks in a row, opens only one ticket per problem, and uses an API account that can't do anything else.
 
 ## Limits and not covered
 
