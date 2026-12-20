@@ -1,6 +1,6 @@
 # Progress
 
-**Next session starts at:** Phase 7 wrap-up. Left: screenshot `09-auto-ticket.png` and a 30-second demo, the 30-minute healthy-PC test, and optionally why the CPU check is slow (T-005 run 3 not done). Restore `baseline-v2` and run `uv run scripts/set_up_monitor.py --vm` first, because the snapshot has no monitor. Close Chrome first: the measurement was stopped when the host ran out of memory.
+**Next session starts at:** Project finished on 2026-12-20. Optional later: healthy-PC test, screenshots 09 and 10, T-005 run 3, and rewording "What I learned" in the README.
 
 ## Phases
 
@@ -72,14 +72,18 @@
   - [x] `scripts/export_tickets.py` exports tickets 3 and up with GLPI's own CSV export (same file as the web page's Export, 4 unit tests)
   - [x] Run on the real export: 6 tickets, average 167.2 min, median 92 min, max 485 min, SLA met 67% (4 of 6). Saved in `docs/metrics-summary.md`
   - [x] Screenshot: `screenshots/08-ticket-metrics-output.png`
-- [ ] **Phase 7: The PC that reports its own problems** (screenshot 09)
+- [x] **Phase 7: The PC that reports its own problems** (finished without screenshot 09)
   - [x] Python monitor in the VM detects faults and opens GLPI tickets by itself (`scripts/pc_monitor.py`, 15 unit tests)
   - [x] `scripts/set_up_monitor.py`: token-only API from this PC, Self-Service `pc-monitor` account, SLA and assignment rules, installed in the VM as SYSTEM (9 checks pass)
   - [x] Repeated failed sign-ins become a security ticket marked for SOC escalation (ticket 13: [SOC], priority High, T1110)
   - [x] Measure time-to-ticket, manual vs. automatic (`docs/time-to-ticket.md`): DNS, RDP, Spooler and brute force 3 runs each, one ticket per run, medians 1.1-2.9 min. Manual was 7-294 min. T-005 only 2 runs, 8.5-15.7 min (slow, see notes)
-  - [ ] Screenshot `09-auto-ticket.png` and a 30-second demo recording
-  - [ ] Healthy PC opens no tickets for 30 minutes (not tested yet)
-- [ ] **Phase 8: Publish** (screenshot 10)
+  - Skipped: screenshot `09-auto-ticket.png` and the 30-second demo recording
+  - Skipped: healthy-PC test (no tickets for 30 minutes). Not tested, so false alarms are not measured
+- [x] **Phase 8: Publish** (finished without screenshot 10)
+  - [x] README with results, tickets, architecture and screenshots
+  - [x] Resume bullets and interview story in `docs/RESUME.md`
+  - [x] Ticket export leaves out the monitor's tickets (metrics unchanged)
+  - Skipped: screenshot `10-github-repo-page.png`
 
 ## Decisions
 
@@ -129,3 +133,4 @@
 - **Manual time-to-ticket, from the session log:** fault left broken to ticket opened in GLPI: T-001 294 min (included a break, not confirmed), T-002 7 min, T-003 42 min, T-004 18.5 min, T-005 10 min.
 - **Measurement stopped by low memory (2026-12-17 21:41).** Claude Code stopped the background job when the host was critically low on memory (0.4 GB free). 14 of 15 runs were done; T-005 run 2's loop kept running, and the monitor opened ticket 27 for it at 21:46. The VM was then shut down.
 - **First install after a restore failed twice.** The VM was slow right after booting: one file copy silently failed, and Python took 3 minutes to start. Setup now waits up to 4 minutes for the monitor's first GLPI line.
+- **VM stuck on Windows updates (2026-12-19).** After restoring `baseline-v2`, the VM showed "Updates are underway" for about 7 hours with 0.5-1.2 GB of host memory free. Powered off and restored. This is why the healthy-PC test and screenshots 09 and 10 were skipped.
